@@ -1,0 +1,1 @@
+import type {Config} from "tailwindcss";export default {darkMode:"class",content:["./app/**/*.{ts,tsx}","./components/**/*.{ts,tsx}"],theme:{extend:{fontFamily:{sans:["Inter","ui-sans-serif","system-ui"]},boxShadow:{glow:"0 0 60px rgba(99,102,241,.16)"}}},plugins:[]} satisfies Config;

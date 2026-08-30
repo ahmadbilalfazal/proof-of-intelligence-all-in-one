@@ -1,0 +1,89 @@
+import { z } from "zod";
+
+export const USER_ROLES = ["USER", "RECRUITER", "COMPANY_ADMIN", "MODERATOR", "ADMIN"] as const;
+export const ROOM_TYPES = ["PUBLIC", "PRIVATE", "INVITE_ONLY", "TOURNAMENT", "COMPANY_ASSESSMENT", "CLASSROOM", "RESEARCH"] as const;
+export const METRIC_KEYS = [
+  "problemSolving", "logicalThinking", "creativity", "leadership", "communication",
+  "consistency", "adaptability", "accuracy", "efficiency", "learningSpeed", "pressureHandling"
+] as const;
+
+export type UserRole = typeof USER_ROLES[number];
+export type RoomType = typeof ROOM_TYPES[number];
+export type MetricKey = typeof METRIC_KEYS[number];
+
+export const registerSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  email: z.string().email().transform((value) => value.toLowerCase()),
+  password: z.string().min(10).max(128).regex(/[A-Z]/, "An uppercase letter is required").regex(/[a-z]/, "A lowercase letter is required").regex(/[0-9]/, "A number is required")
+});
+
+export const loginSchema = z.object({
+  email: z.string().email().transform((value) => value.toLowerCase()),
+  password: z.string().min(1).max(128),
+  totpCode: z.string().regex(/^\d{6}$/).optional()
+});
+
+export const profileSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  headline: z.string().trim().max(120).nullable().optional(),
+  biography: z.string().trim().max(3000).nullable().optional(),
+  country: z.string().trim().max(80).nullable().optional(),
+  university: z.string().trim().max(160).nullable().optional(),
+  website: z.string().url().nullable().optional(),
+  githubUrl: z.string().url().nullable().optional(),
+  linkedinUrl: z.string().url().nullable().optional()
+});
+
+export const createRoomSchema = z.object({
+  title: z.string().trim().min(3).max(120),
+  description: z.string().trim().max(2000).optional().default(""),
+  type: z.enum(ROOM_TYPES),
+  capacity: z.number().int().min(2).max(200).default(12),
+  allowSpectators: z.boolean().default(true),
+  accessCode: z.string().min(6).max(64).optional(),
+  challengeId: z.string().cuid().optional()
+}).superRefine((value, context) => {
+  if (value.type === "PRIVATE" && !value.accessCode) context.addIssue({code: z.ZodIssueCode.custom, path: ["accessCode"], message: "Private rooms require an access code"});
+});
+
+export const joinRoomSchema = z.object({
+  accessCode: z.string().max(64).optional(),
+  inviteToken: z.string().max(256).optional(),
+  asSpectator: z.boolean().default(false)
+});
+
+export const createPostSchema = z.object({content: z.string().trim().min(1).max(5000)});
+export const createCommentSchema = z.object({content: z.string().trim().min(1).max(2000)});
+export const createChallengeSchema = z.object({
+  title: z.string().trim().min(3).max(120),
+  description: z.string().trim().min(20).max(10000),
+  category: z.string().trim().min(2).max(60),
+  difficulty: z.enum(["BEGINNER", "INTERMEDIATE", "ADVANCED", "EXPERT"]),
+  startsAt: z.string().datetime(),
+  endsAt: z.string().datetime(),
+  sponsoredBy: z.string().trim().max(120).optional()
+});
+
+export const roomEventSchema = z.object({
+  operationId: z.string().uuid(),
+  type: z.enum(["CHAT", "REACTION", "CURSOR", "WHITEBOARD", "CODE_UPDATE", "NOTES_UPDATE", "TIMER", "MODERATION", "MEDIA_SIGNAL"]),
+  payload: z.record(z.unknown()).refine((value) => JSON.stringify(value).length <= 100_000, "Payload is too large")
+});
+
+export interface AuthUser { id: string; name: string; email: string; role: UserRole; avatarUrl: string | null; verified: boolean; }
+export interface AccessTokenPayload { sub: string; role: UserRole; sessionId: string; type: "access"; }
+export interface RefreshTokenPayload { sub: string; sessionId: string; familyId: string; type: "refresh"; }
+export interface ApiResponse<T> { data: T; requestId: string; }
+export interface ApiError { error: {code: string; message: string; details?: unknown}; requestId: string; }
+
+export const scoreReportSchema = z.object({
+  summary: z.string().min(20).max(5000),
+  strengths: z.array(z.string().min(3).max(300)).max(10),
+  weaknesses: z.array(z.string().min(3).max(300)).max(10),
+  mistakes: z.array(z.string().min(3).max(300)).max(10),
+  suggestions: z.array(z.string().min(3).max(300)).max(10),
+  improvementPlan: z.array(z.string().min(3).max(300)).max(12),
+  confidence: z.number().min(0).max(100),
+  metrics: z.object(Object.fromEntries(METRIC_KEYS.map((key) => [key, z.number().min(0).max(100)])) as Record<MetricKey, z.ZodNumber>)
+});
+export type ScoreReport = z.infer<typeof scoreReportSchema>;

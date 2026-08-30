@@ -1,0 +1,6 @@
+This fixes the checksum parser bug in start-local.ps1.
+The runtime archive was valid; the checksum file contained both the hash and filename,
+while the script compared the entire line to the computed hash.
+
+Extract this ZIP over the project folder, replace files, then run:
+  .\scripts\start-local.ps1

@@ -1,0 +1,34 @@
+{
+  "name": "proof-of-intelligence",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n web,api,worker,sandbox -c blue,green,magenta,yellow \"npm run dev -w @poi/web\" \"npm run dev -w @poi/api\" \"npm run dev -w @poi/worker\" \"npm run dev -w @poi/sandbox\"",
+    "build": "npm run generate -w @poi/db && npm run build -w @poi/shared && npm run build -w @poi/db && npm run build -w @poi/api && npm run build -w @poi/worker && npm run build -w @poi/sandbox && npm run build -w @poi/web",
+    "typecheck": "npm run generate -w @poi/db && npm run build -w @poi/shared && npm run build -w @poi/db && npm run typecheck -w @poi/shared && npm run typecheck -w @poi/db && npm run typecheck -w @poi/api && npm run typecheck -w @poi/worker && npm run typecheck -w @poi/sandbox && npm run typecheck -w @poi/web",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "db:generate": "npm run generate -w @poi/db",
+    "db:migrate": "npm run migrate -w @poi/db",
+    "db:seed": "npm run seed -w @poi/db",
+    "format": "prettier --write .",
+    "db:push": "npm run push -w @poi/db",
+    "release:verify": "node scripts/verify-release.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "9.1.2",
+    "prettier": "3.5.3",
+    "typescript": "5.8.2"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "overrides": {
+    "postcss": "8.5.10",
+    "dompurify": "3.4.11"
+  }
+}

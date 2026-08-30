@@ -1,0 +1,15 @@
+global:
+  scrape_interval: 15s
+scrape_configs:
+  - job_name: poi-api
+    metrics_path: /metrics
+    authorization:
+      credentials: local-prometheus-token
+    static_configs:
+      - targets: [api:4000]
+  - job_name: poi-sandbox
+    metrics_path: /metrics
+    authorization:
+      credentials: local-sandbox-token
+    static_configs:
+      - targets: [sandbox:4002]

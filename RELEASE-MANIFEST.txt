@@ -1,0 +1,40 @@
+PROOF OF INTELLIGENCE — ALL-IN-ONE LOCAL RELEASE
+Release date: 2026-07-16
+
+This package contains:
+- Complete TypeScript source code
+- Precompiled API, worker, sandbox, database bootstrap, and Next.js standalone web output
+- A SHA-256-protected Linux production dependency archive
+- Docker Compose infrastructure for PostgreSQL, Redis, MinIO, Prometheus, and Grafana
+- One-command Windows and Linux startup scripts
+- Automated tests, lint configuration, CI, database schema, and documentation
+
+Important startup design:
+- Docker does NOT run npm ci, npm install, pnpm, Yarn, or Corepack.
+- Docker still downloads standard base/service images from Docker Hub on first run.
+- Code-execution language images are downloaded only when that language is executed for the first time.
+
+Validated before packaging:
+- Release integrity script: PASS
+- Strict TypeScript checks: PASS
+- ESLint: PASS
+- Automated tests: PASS
+- Production dependency audit: 0 known vulnerabilities
+- Exact packaged API runtime import and health response: PASS
+- Exact Next.js standalone runtime HTTP response: PASS
+- Docker Compose YAML parsing and build-target checks: PASS
+
+Database bootstrap structure:
+- 36 tables
+- 8 enums
+- 42 foreign keys
+- 15 explicit indexes
+
+Offline dependency archive SHA-256:
+6c09936e1c44d0f35ce86392ff385bdc4312bbbe0fae5a4032d061157079955d
+
+Limit of this validation environment:
+Docker itself was not installed in the packaging environment, so the complete Compose stack could not be launched here. The startup script performs checksum, file, port, Compose, one-shot service, API, and web health validation on your Docker Desktop machine.
+
+vendor/web-standalone.tgz
+vendor/web-standalone.tgz.sha256

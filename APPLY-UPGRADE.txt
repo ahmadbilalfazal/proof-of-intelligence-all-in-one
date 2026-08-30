@@ -1,0 +1,8 @@
+1. Open PowerShell in the existing proof-of-intelligence-all-in-one folder.
+2. Run: docker compose down --remove-orphans
+3. Extract this ZIP into the current folder and choose Replace/Overwrite.
+4. Run: Set-ExecutionPolicy -Scope Process Bypass
+5. Run: .\scripts\start-local.ps1
+6. Hard refresh the browser with Ctrl+Shift+R.
+
+Do not run docker compose down -v. Existing volumes and user-created records are preserved.

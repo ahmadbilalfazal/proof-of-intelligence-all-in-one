@@ -1,0 +1,30 @@
+PROOF OF INTELLIGENCE — INVESTOR DEMO
+
+ADMIN / FULL PLATFORM ACCESS
+Email: admin@poi.local
+Password: AdminPass123!
+
+DEMO MEMBER ACCESS
+Any seeded email ending in @poi.demo
+Password: DemoPass123!
+Examples:
+- maya@poi.demo
+- idris@poi.demo
+- aisha@poi.demo
+- sofia@poi.demo
+
+RECOMMENDED 5-MINUTE WALKTHROUGH
+1. Dashboard: show the longitudinal Proof Index and completed analyses.
+2. Rankings: open Maya Chen or Idris Khan to show a verified public profile.
+3. Logic Rooms: show live, scheduled, and completed evidence rooms.
+4. Challenges: show sponsored AI, system design, security, mathematics, and strategy challenges.
+5. Talent Search: filter by System Design, AI, Security, or Research.
+6. Network: show posts and comments generated from observed sessions.
+7. Messages: open the recruiter conversation.
+8. Control Room: show users, reports, pending verification, AI costs, and revenue.
+
+THEMES
+Use the sun/moon control in the top navigation. The selected light or dark theme is saved in the browser.
+
+DATA SAFETY
+The seed is idempotent. Restarting the stack updates demo content without deleting user-created records or Docker volumes.

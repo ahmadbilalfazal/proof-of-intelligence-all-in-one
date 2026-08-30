@@ -1,0 +1,63 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: poi
+          POSTGRES_PASSWORD: poi
+          POSTGRES_DB: poi
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U poi -d poi"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://poi:poi@localhost:5432/poi?schema=public
+      REDIS_URL: redis://localhost:6379
+      JWT_ACCESS_SECRET: ci-access-secret-ci-access-secret-1234
+      JWT_REFRESH_SECRET: ci-refresh-secret-ci-refresh-secret
+      COOKIE_SECRET: ci-cookie-secret-ci-cookie-secret
+      COOKIE_SECURE: "false"
+      ENCRYPTION_KEY: Y2ktZW5jcnlwdGlvbi1rZXktMzItYnl0ZXMtbG9uZw==
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+      NEXT_PUBLIC_SOCKET_URL: http://localhost:4000
+      APP_URL: http://localhost:3000
+      API_PUBLIC_URL: http://localhost:4000
+      SANDBOX_INTERNAL_TOKEN: ci-sandbox-token
+      PROMETHEUS_AUTH_TOKEN: ci-prometheus-token
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run db:generate
+      - run: npm run build
+      - run: node packages/db/dist/bootstrap.js
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run lint
+      - run: npm run release:verify
+      - run: npm audit --audit-level=high
+      - run: docker compose config --quiet
+      - run: docker compose build api worker sandbox web

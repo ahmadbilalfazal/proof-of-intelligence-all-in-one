@@ -1,0 +1,32 @@
+{
+  "name": "@poi/db",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "generate": "prisma generate",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "migrate": "prisma migrate dev",
+    "seed": "tsx prisma/seed.ts",
+    "push": "prisma db push --skip-generate",
+    "test": "tsx --test src/**/*.test.ts"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "6.19.3",
+    "@prisma/client": "6.19.3",
+    "pg": "8.16.3"
+  },
+  "devDependencies": {
+    "@prisma/driver-adapter-utils": "6.19.3",
+    "prisma": "6.19.3",
+    "tsx": "4.19.3"
+  }
+}

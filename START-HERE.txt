@@ -1,0 +1,18 @@
+PROOF OF INTELLIGENCE - LOCAL START
+
+1. Start Docker Desktop using Linux containers.
+2. Open PowerShell in this extracted folder.
+3. Run:
+
+   Set-ExecutionPolicy -Scope Process Bypass
+   .\scripts\start-local.ps1
+
+4. Open http://localhost:3000
+
+Admin login:
+admin@poi.local
+AdminPass123!
+
+This release is port-safe for an existing PostgreSQL/Redis installation and
+packages the complete Next.js standalone runtime in vendor/web-standalone.tgz.
+Docker does not run npm, pnpm, Yarn, or Corepack.
