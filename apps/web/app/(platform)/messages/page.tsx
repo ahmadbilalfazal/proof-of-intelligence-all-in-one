@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { io } from "socket.io-client";
 import { Send } from "lucide-react";
 import { api, getAccessToken } from "@/lib/api";
-import { PageHeader } from "@/components/ui";
+import { Avatar, PageHeader } from "@/components/ui";
 import { useAuth } from "@/components/auth-provider";
 
 function browserSocketUrl() {
@@ -76,25 +76,70 @@ export default function Messages() {
     });
   }
 
-  return <>
-    <PageHeader eyebrow="Private collaboration" title="Messages" description="Direct conversations with candidates, collaborators, researchers, and recruiters." />
-    <div className="panel grid min-h-[650px] overflow-hidden lg:grid-cols-[320px_1fr]">
-      <aside className="border-b border-white/10 lg:border-b-0 lg:border-r">
-        <div className="border-b border-white/10 p-4 text-xs font-semibold uppercase tracking-[.15em] text-zinc-600">Conversations</div>
-        {conversations.map((conversation: any) => {
-          const others = conversation.members.filter((member: any) => member.userId !== user?.id);
-          return <button type="button" onClick={() => setSelected(conversation.id)} key={conversation.id} className={`block w-full border-b border-white/5 p-4 text-left hover:bg-white/[.03] ${selected === conversation.id ? "bg-white/[.05]" : ""}`}>
-            <div className="text-sm font-medium">{others.map((member: any) => member.user.name).join(", ")}</div>
-            <div className="mt-1 truncate text-xs text-zinc-600">{conversation.messages?.[0]?.content ?? "Start the conversation"}</div>
-          </button>;
-        })}
-      </aside>
-      <section className="flex min-h-[500px] flex-col">
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
-          {selected ? messages.map((message: any) => <div key={message.id} className="max-w-xl border border-white/10 bg-white/[.035] p-3"><div className="mb-1 text-xs font-semibold text-indigo-300">{message.sender.name}</div><div className="text-sm text-zinc-300">{message.content}</div></div>) : <div className="grid h-full place-items-center text-sm text-zinc-700">Select a conversation.</div>}
-        </div>
-        {selected && <div className="border-t border-white/10">{sendError && <div className="border-b border-red-500/20 bg-red-500/10 px-4 py-2 text-xs text-red-300">{sendError}</div>}<form onSubmit={send} className="flex gap-2 p-4"><input className="input" placeholder={socketReady ? "Write a message…" : "Connecting messaging…"} value={text} onChange={(event) => setText(event.target.value)} /><button type="submit" disabled={!socketReady || !text.trim()} className="btn-primary"><Send size={16} /></button></form></div>}
-      </section>
-    </div>
-  </>;
+  const selectedConversation = conversations.find((conversation: any) => conversation.id === selected);
+  const selectedOthers = selectedConversation?.members?.filter((member: any) => member.userId !== user?.id) ?? [];
+
+  return (
+    <>
+      <PageHeader title="Messages" description="Private conversations with people in your network." />
+      <div className="section-card grid min-h-[650px] overflow-hidden lg:grid-cols-[310px_1fr]">
+        <aside className="border-b lg:border-b-0 lg:border-r" style={{ borderColor: "var(--line)" }}>
+          <div className="border-b px-4 py-3 text-sm font-semibold" style={{ borderColor: "var(--line)" }}>Conversations</div>
+          {conversations.map((conversation: any) => {
+            const others = conversation.members.filter((member: any) => member.userId !== user?.id);
+            const name = others.map((member: any) => member.user.name).join(", ") || "Conversation";
+            return (
+              <button
+                type="button"
+                onClick={() => setSelected(conversation.id)}
+                key={conversation.id}
+                className="flex w-full gap-3 border-b p-4 text-left hover:bg-[var(--surface-subtle)]"
+                style={{ borderColor: "var(--line)", background: selected === conversation.id ? "var(--surface-subtle)" : undefined }}
+              >
+                <Avatar name={name} size="md" />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-semibold">{name}</div>
+                  <div className="mt-1 truncate text-xs subtle-text">{conversation.messages?.[0]?.content ?? "Start the conversation"}</div>
+                </div>
+              </button>
+            );
+          })}
+        </aside>
+
+        <section className="flex min-h-[500px] flex-col">
+          <header className="flex min-h-16 items-center gap-3 border-b px-5" style={{ borderColor: "var(--line)" }}>
+            {selectedOthers.length ? <>
+              <Avatar name={selectedOthers.map((member: any) => member.user.name).join(" ")} size="md" />
+              <div>
+                <div className="text-sm font-semibold">{selectedOthers.map((member: any) => member.user.name).join(", ")}</div>
+                <div className="text-xs subtle-text">{socketReady ? "Online messaging" : "Connecting…"}</div>
+              </div>
+            </> : <span className="text-sm subtle-text">Select a conversation</span>}
+          </header>
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
+            {selected ? messages.map((message: any) => {
+              const mine = message.sender.id === user?.id;
+              return (
+                <div key={message.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+                  <div className={`max-w-[75%] rounded-2xl px-4 py-2.5 text-sm leading-6 ${mine ? "bg-[var(--accent)] text-white" : "bg-[var(--surface-subtle)]"}`}>
+                    {!mine && <div className="mb-1 text-xs font-semibold">{message.sender.name}</div>}
+                    <div>{message.content}</div>
+                  </div>
+                </div>
+              );
+            }) : <div className="grid h-full place-items-center text-sm subtle-text">Select a conversation.</div>}
+          </div>
+          {selected && (
+            <div className="border-t" style={{ borderColor: "var(--line)" }}>
+              {sendError && <div className="form-error m-3 mb-0">{sendError}</div>}
+              <form onSubmit={send} className="flex gap-2 p-4">
+                <input className="input" placeholder={socketReady ? "Write a message…" : "Connecting…"} value={text} onChange={(event) => setText(event.target.value)} />
+                <button type="submit" disabled={!socketReady || !text.trim()} className="btn-primary"><Send size={16} /></button>
+              </form>
+            </div>
+          )}
+        </section>
+      </div>
+    </>
+  );
 }

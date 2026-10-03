@@ -1,9 +1,85 @@
 "use client";
+
 import Link from "next/link";
-import {useRouter,useSearchParams} from "next/navigation";
-import {FormEvent,useEffect,useState} from "react";
-import {Github,Loader2,MoveUpRight} from "lucide-react";
-import {Logo} from "@/components/logo";
-import {ThemeToggle} from "@/components/theme-toggle";
-import {useAuth} from "@/components/auth-provider";
-export function LoginForm(){const {login,user}=useAuth();const router=useRouter();const params=useSearchParams();const [email,setEmail]=useState("admin@poi.local");const [password,setPassword]=useState("AdminPass123!");const [totpCode,setTotp]=useState("");const [error,setError]=useState(params.get("error")?"OAuth sign-in could not be completed.":"");const [busy,setBusy]=useState(false);useEffect(()=>{if(user)router.replace("/dashboard")},[user,router]);async function submit(e:FormEvent){e.preventDefault();setBusy(true);setError("");try{await login(email,password,totpCode||undefined);router.push("/dashboard")}catch(e){setError(e instanceof Error?e.message:"Sign in failed")}finally{setBusy(false)}}return <main className="grid min-h-screen lg:grid-cols-[.9fr_1.1fr]"><section className="relative hidden overflow-hidden border-r p-10 lg:flex lg:flex-col lg:justify-between" style={{borderColor:"var(--line)",background:"var(--ink)",color:"var(--canvas)"}}><div className="flex items-center justify-between"><Logo/><ThemeToggle compact/></div><div className="relative z-10"><div className="font-mono text-[10px] uppercase tracking-[.22em]" style={{color:"var(--signal)"}}>Evidence record / access</div><div className="mt-5 max-w-xl font-serif text-5xl font-bold leading-[1.02] tracking-[-.045em]">A résumé tells a story.<br/>A trace shows the truth.</div><p className="mt-6 max-w-lg leading-7 opacity-60">Enter the network where skill is earned in live rooms and every score links back to observable performance.</p></div><div className="relative z-10 grid grid-cols-3 border-y py-5 text-xs" style={{borderColor:"color-mix(in srgb,var(--canvas) 20%,transparent)"}}>{[["LIVE","Rooms"],["AI","Observer"],["E2E","Encrypted"]].map(([a,b])=><div key={b}><div className="font-serif text-2xl font-bold" style={{color:"var(--signal)"}}>{a}</div><div className="mt-1 opacity-50">{b}</div></div>)}</div><div className="pointer-events-none absolute -bottom-28 -right-28 h-96 w-96 rounded-full border opacity-20" style={{borderColor:"var(--signal)"}}/></section><section className="grid place-items-center p-5 sm:p-10"><div className="w-full max-w-md"><div className="mb-10 flex items-center justify-between lg:hidden"><Logo/><ThemeToggle compact/></div><div className="eyebrow"><span/>Secure entry</div><h1 className="font-serif text-4xl font-bold tracking-[-.04em]">Continue your record</h1><p className="mt-3 text-sm leading-6" style={{color:"var(--muted)"}}>Demo credentials are prefilled so you can explore the investor environment immediately.</p><div className="mt-7 grid grid-cols-2 gap-3"><a href="/api/auth/oauth/google" className="btn-secondary">G&nbsp; Google</a><a href="/api/auth/oauth/github" className="btn-secondary"><Github size={17}/> GitHub</a></div><div className="my-7 flex items-center gap-3 text-[10px] font-bold uppercase tracking-[.16em]" style={{color:"var(--muted)"}}><span className="h-px flex-1" style={{background:"var(--line)"}}/>or use evidence ID<span className="h-px flex-1" style={{background:"var(--line)"}}/></div><form onSubmit={submit} className="space-y-4"><div><label className="label">Email</label><input className="input" type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></div><div><label className="label">Password</label><input className="input" type="password" required autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)}/></div><div><label className="label">2FA code <span className="normal-case tracking-normal">(when enabled)</span></label><input className="input" inputMode="numeric" maxLength={6} value={totpCode} onChange={e=>setTotp(e.target.value.replace(/\D/g,""))}/></div>{error&&<div className="border p-3 text-sm" style={{borderColor:"var(--danger)",color:"var(--danger)"}}>{error}</div>}<button disabled={busy} className="btn-primary w-full">{busy&&<Loader2 className="animate-spin" size={16}/>}Open intelligence record <MoveUpRight size={16}/></button></form><p className="mt-7 text-center text-sm" style={{color:"var(--muted)"}}>New to PoI? <Link href="/register" className="font-bold" style={{color:"var(--accent)"}}>Create your profile</Link></p></div></section></main>}
+import { useRouter, useSearchParams } from "next/navigation";
+import { FormEvent, useEffect, useState } from "react";
+import { Github, Loader2 } from "lucide-react";
+import { Logo } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { useAuth } from "@/components/auth-provider";
+
+export function LoginForm() {
+  const { login, user } = useAuth();
+  const router = useRouter();
+  const params = useSearchParams();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [totpCode, setTotp] = useState("");
+  const [error, setError] = useState(params.get("error") ? "OAuth sign-in could not be completed." : "");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (user) router.replace("/dashboard");
+  }, [user, router]);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      await login(email, password, totpCode || undefined);
+      router.push("/dashboard");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Sign in failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="auth-page">
+      <header className="auth-header">
+        <Logo />
+        <ThemeToggle compact />
+      </header>
+      <section className="auth-card">
+        <div className="auth-heading">
+          <h1>Welcome back</h1>
+          <p>Sign in to your Proof account.</p>
+        </div>
+
+        <div className="oauth-grid">
+          <a href="/api/auth/oauth/google" className="oauth-button">G <span>Continue with Google</span></a>
+          <a href="/api/auth/oauth/github" className="oauth-button"><Github size={18} /> <span>Continue with GitHub</span></a>
+        </div>
+
+        <div className="auth-divider"><span>or</span></div>
+
+        <form onSubmit={submit} className="auth-form">
+          <div>
+            <label className="label">Email</label>
+            <input className="input" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </div>
+          <div>
+            <div className="label-row">
+              <label className="label">Password</label>
+            </div>
+            <input className="input" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          </div>
+          <div>
+            <label className="label">Two-factor code <span className="label-optional">optional</span></label>
+            <input className="input" inputMode="numeric" maxLength={6} placeholder="000000" value={totpCode} onChange={(e) => setTotp(e.target.value.replace(/\D/g, ""))} />
+          </div>
+          {error && <div className="form-error">{error}</div>}
+          <button disabled={busy} className="btn-primary auth-submit">
+            {busy && <Loader2 className="animate-spin" size={16} />}
+            Sign in
+          </button>
+        </form>
+
+        <p className="auth-switch">New to Proof? <Link href="/register">Create an account</Link></p>
+      </section>
+      <footer className="auth-footer">Professional identity built around demonstrated work.</footer>
+    </main>
+  );
+}

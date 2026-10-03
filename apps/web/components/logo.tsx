@@ -1,2 +1,10 @@
 import Link from "next/link";
-export function Logo(){return <Link href="/" className="brand-lockup"><span className="brand-mark" aria-hidden="true"><i>P</i><b>•</b><i>I</i></span><span><span className="brand-name">Proof</span><span className="brand-tag">People. Work. Possibility.</span></span></Link>}
+
+export function Logo({ compact = false }: { compact?: boolean }) {
+  return (
+    <Link href="/" className="brand" aria-label="Proof home">
+      <span className="brand-symbol" aria-hidden="true">P</span>
+      {!compact && <span className="brand-word">Proof</span>}
+    </Link>
+  );
+}

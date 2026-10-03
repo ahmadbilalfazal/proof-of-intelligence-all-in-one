@@ -1,1 +1,46 @@
-"use client";import Link from "next/link";import {useQuery} from "@tanstack/react-query";import {CalendarDays,Target} from "lucide-react";import {api} from "@/lib/api";import {Badge,Empty,PageHeader} from "@/components/ui";export default function Challenges(){const {data=[]}=useQuery({queryKey:["challenges"],queryFn:()=>api.get<any[]>("/api/challenges")});return <><PageHeader eyebrow="Structured intelligence tests" title="Challenges" description="Daily, weekly, sponsored, technical, mathematical, strategic, and research challenges designed for live execution."/>{data.length?<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{data.map(challenge=><div className="panel p-5" key={challenge.id}><div className="flex items-center justify-between"><Target size={19} className="text-indigo-400"/><Badge>{challenge.difficulty}</Badge></div><h2 className="mt-5 font-semibold">{challenge.title}</h2><p className="mt-2 line-clamp-4 text-sm leading-6 text-zinc-600">{challenge.description}</p><div className="mt-5 flex items-center justify-between text-xs text-zinc-600"><span>{challenge.category}</span><span className="flex items-center gap-1"><CalendarDays size={13}/>{new Date(challenge.endsAt).toLocaleDateString()}</span></div><Link href={`/rooms?challenge=${challenge.id}`} className="btn-secondary mt-5 w-full">Open in a live room</Link></div>)}</div>:<Empty title="No active challenges" description="New challenges will appear here when their live participation window opens."/>}</>}
+"use client";
+
+import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowRight, CalendarDays } from "lucide-react";
+import { api } from "@/lib/api";
+import { Badge, Empty, PageHeader } from "@/components/ui";
+
+export default function Challenges() {
+  const { data = [] } = useQuery({ queryKey: ["challenges"], queryFn: () => api.get<any[]>("/api/challenges") });
+
+  return (
+    <>
+      <PageHeader
+        title="Challenges"
+        description="Structured prompts for live technical, research, strategy, and reasoning sessions."
+      />
+      {data.length ? (
+        <div className="section-card">
+          {data.map((challenge) => (
+            <article key={challenge.id} className="grid gap-5 border-b p-5 last:border-b-0 md:grid-cols-[1fr_180px]" style={{ borderColor: "var(--line)" }}>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge>{challenge.category}</Badge>
+                  <Badge>{challenge.difficulty}</Badge>
+                  {challenge.sponsoredBy && <span className="text-xs subtle-text">Sponsored by {challenge.sponsoredBy}</span>}
+                </div>
+                <h2 className="mt-3 text-base font-semibold">{challenge.title}</h2>
+                <p className="mt-2 max-w-3xl text-sm leading-6 subtle-text">{challenge.description}</p>
+              </div>
+              <div className="flex flex-col items-start justify-between gap-4 md:items-end">
+                <div className="flex items-center gap-2 text-xs subtle-text">
+                  <CalendarDays size={14} />
+                  Ends {new Date(challenge.endsAt).toLocaleDateString()}
+                </div>
+                <Link href={`/rooms?challenge=${challenge.id}`} className="inline-flex items-center gap-1 text-sm link-blue">Open in a room <ArrowRight size={14} /></Link>
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <Empty title="No active challenges" description="New challenges will appear here when participation opens." />
+      )}
+    </>
+  );
+}

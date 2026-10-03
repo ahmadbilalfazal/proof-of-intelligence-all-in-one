@@ -1,105 +1,188 @@
 import Link from "next/link";
-import { ArrowRight, BriefcaseBusiness, Check, ChevronRight, Code2, Search, UsersRound } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  MessageSquareText,
+  Search,
+  ShieldCheck,
+  Users,
+  Video,
+} from "lucide-react";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 
-const people = [
-  { initials: "MC", name: "Maya Chen", role: "Senior systems engineer", tone: "avatar-blue" },
-  { initials: "AR", name: "Alex Rivera", role: "Product designer", tone: "avatar-coral" },
-  { initials: "NK", name: "Nia Kapoor", role: "Engineering manager", tone: "avatar-gold" },
-];
-
-const jobs = [
-  ["Senior Product Engineer", "Northstar", "Remote"],
-  ["Founding Designer", "Commonplace", "New York"],
-  ["Staff Data Engineer", "Atlas Labs", "London"],
+const capabilities = [
+  {
+    icon: Video,
+    title: "Work live",
+    text: "Code, explain, sketch, review, and collaborate in shared rooms built for real work.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Build a verified record",
+    text: "Completed sessions become evidence you can revisit, learn from, and carry with your profile.",
+  },
+  {
+    icon: Search,
+    title: "Get discovered for how you work",
+    text: "Teams can find people through demonstrated skills and performance, not only profile keywords.",
+  },
 ];
 
 export default function Landing() {
   return (
-    <main className="social-landing min-h-screen">
-      <nav className="landing-nav mx-auto flex max-w-[1320px] items-center justify-between px-5 py-5 lg:px-8">
-        <Logo />
-        <div className="hidden items-center gap-8 text-sm font-medium text-[var(--muted)] md:flex">
-          <a href="#people">People</a>
-          <a href="#work">Work</a>
-          <a href="#companies">Companies</a>
-        </div>
-        <div className="flex items-center gap-2">
-          <ThemeToggle compact />
-          <Link href="/login" className="btn btn-quiet">Sign in</Link>
-          <Link href="/register" className="btn btn-dark hidden sm:inline-flex">Join now</Link>
-        </div>
-      </nav>
-
-      <section className="mx-auto max-w-[1320px] px-5 pb-16 pt-14 lg:px-8 lg:pb-24 lg:pt-24">
-        <div className="grid items-center gap-14 lg:grid-cols-[0.92fr_1.08fr]">
-          <div>
-            <div className="mb-6 text-sm font-semibold text-[var(--accent)]">The professional network for modern work</div>
-            <h1 className="max-w-2xl text-6xl font-semibold leading-[0.98] tracking-[-0.07em] sm:text-7xl lg:text-[92px]">
-              Meet the people behind the work.
-            </h1>
-            <p className="mt-7 max-w-xl text-lg leading-8 text-[var(--muted)]">
-              Find your people, share what you are learning, build a career you are proud of, and discover teams that value how you think and work.
-            </p>
-            <div className="mt-9 flex flex-wrap gap-3">
-              <Link href="/register" className="btn btn-dark px-6 py-3">Create your profile <ArrowRight size={17} /></Link>
-              <Link href="/login" className="btn btn-outline px-6 py-3">Explore the network</Link>
-            </div>
-            <div className="mt-10 flex items-center gap-3 text-sm text-[var(--muted)]">
-              <div className="flex -space-x-2">
-                {people.map((person) => <div key={person.initials} className={`avatar avatar-small ${person.tone}`}>{person.initials}</div>)}
-              </div>
-              <span><strong className="text-[var(--ink)]">42,000+</strong> people building in public</span>
-            </div>
+    <main className="marketing-page">
+      <header className="marketing-nav">
+        <div className="marketing-nav-inner">
+          <Logo />
+          <nav className="marketing-links" aria-label="Marketing navigation">
+            <a href="#product">Product</a>
+            <a href="#professionals">For professionals</a>
+            <a href="#teams">For teams</a>
+          </nav>
+          <div className="marketing-actions">
+            <ThemeToggle compact />
+            <Link href="/login" className="btn-secondary">Sign in</Link>
+            <Link href="/register" className="btn-primary">Join Proof</Link>
           </div>
+        </div>
+      </header>
 
-          <div className="relative" id="people">
-            <div className="people-collage">
-              <div className="profile-preview profile-preview-main">
-                <div className="profile-cover cover-blue" />
-                <div className="profile-body">
-                  <div className="avatar avatar-large avatar-sand">MC</div>
-                  <div className="mt-4 flex items-start justify-between gap-3">
-                    <div><h2 className="text-xl font-semibold">Maya Chen</h2><p className="mt-1 text-sm text-[var(--muted)]">Senior systems engineer · Seattle</p></div>
-                    <span className="pill pill-green"><Check size={12} /> Open to work</span>
-                  </div>
-                  <p className="mt-5 text-sm leading-6 text-[var(--muted)]">I make complex systems understandable and help teams do their best work.</p>
-                  <div className="mt-6 flex flex-wrap gap-2"><span className="tag">Systems design</span><span className="tag">Leadership</span><span className="tag">Mentoring</span></div>
-                  <div className="mt-7 flex items-center justify-between border-t border-[var(--line)] pt-4 text-xs text-[var(--muted)]"><span>1,284 connections</span><span className="font-semibold text-[var(--accent)]">View profile <ChevronRight className="inline" size={14} /></span></div>
+      <section className="hero-section">
+        <div className="hero-copy">
+          <div className="hero-kicker">A professional network built around real work</div>
+          <h1>Your work should speak before your résumé does.</h1>
+          <p>
+            Proof gives people a place to work together, build a visible track record, and be discovered
+            through evidence of how they solve problems, communicate, and improve over time.
+          </p>
+          <div className="hero-actions">
+            <Link href="/register" className="btn-primary btn-large">Create your profile <ArrowRight size={18} /></Link>
+            <Link href="/login" className="btn-secondary btn-large">Sign in</Link>
+          </div>
+          <div className="hero-trust">
+            <span><CheckCircle2 size={16} /> Live collaboration</span>
+            <span><CheckCircle2 size={16} /> Replayable evidence</span>
+            <span><CheckCircle2 size={16} /> Professional profiles</span>
+          </div>
+        </div>
+
+        <div className="product-preview" aria-label="Proof product preview">
+          <div className="preview-topbar">
+            <span className="preview-logo">P</span>
+            <div className="preview-search">Search people and skills</div>
+            <span className="preview-avatar">MC</span>
+          </div>
+          <div className="preview-layout">
+            <aside className="preview-profile">
+              <span className="preview-profile-avatar">MC</span>
+              <h3>Maya Chen</h3>
+              <p>AI systems engineer</p>
+              <div className="preview-score"><strong>94.2</strong><span>Proof score</span></div>
+              <div className="preview-mini-row"><span>12 sessions</span><span>Verified</span></div>
+            </aside>
+            <div className="preview-feed">
+              <div className="preview-card">
+                <div className="preview-card-head">
+                  <div><strong>Agent reliability review</strong><span>Completed today</span></div>
+                  <span className="status-dot">Analyzed</span>
+                </div>
+                <p>Maya isolated a silent-failure boundary and improved the team’s evaluation plan by asking for falsifiable predictions.</p>
+                <div className="preview-metrics">
+                  <span>Problem solving <b>96</b></span>
+                  <span>Communication <b>91</b></span>
+                  <span>Adaptability <b>94</b></span>
                 </div>
               </div>
-              <div className="floating-card floating-card-top"><div className="eyebrow-dot" /><span>3 new people in your network</span></div>
-              <div className="floating-card floating-card-bottom"><div className="flex -space-x-2">{people.map((person) => <div key={person.initials} className={`avatar avatar-tiny ${person.tone}`}>{person.initials}</div>)}</div><span>People you may know</span></div>
+              <div className="preview-card compact">
+                <div className="preview-person-row">
+                  <span className="mini-avatar">IK</span>
+                  <div><strong>Idris Khan</strong><span>Distributed systems · Pakistan</span></div>
+                  <button>View profile</button>
+                </div>
+              </div>
+              <div className="preview-card compact">
+                <div className="preview-person-row">
+                  <span className="mini-avatar">AR</span>
+                  <div><strong>Aisha Rahman</strong><span>Applied AI research · Pakistan</span></div>
+                  <button>View profile</button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <section id="work" className="border-y border-[var(--line)] bg-[var(--surface)]">
-        <div className="mx-auto grid max-w-[1320px] gap-14 px-5 py-20 lg:grid-cols-[0.8fr_1.2fr] lg:px-8 lg:py-24">
-          <div>
-            <div className="section-kicker">One place to move forward</div>
-            <h2 className="mt-4 max-w-lg text-4xl font-semibold leading-tight tracking-[-0.06em] sm:text-5xl">Your career is more than a job title.</h2>
-            <p className="mt-5 max-w-md text-base leading-7 text-[var(--muted)]">A place for the conversations, projects, decisions, and relationships that shape your work.</p>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div className="social-feature"><div className="feature-icon feature-icon-blue"><UsersRound size={20} /></div><h3>Find your people</h3><p>Follow thoughtful builders, meet collaborators, and have better conversations.</p></div>
-            <div className="social-feature"><div className="feature-icon feature-icon-green"><Code2 size={20} /></div><h3>Show your work</h3><p>Share projects and practice that make your point more clearly than a resume can.</p></div>
-            <div className="social-feature"><div className="feature-icon feature-icon-gold"><BriefcaseBusiness size={20} /></div><h3>Find the right fit</h3><p>Discover opportunities through people, context, and shared ambition.</p></div>
-          </div>
+      <section id="product" className="marketing-section">
+        <div className="section-heading">
+          <span>How Proof works</span>
+          <h2>A network where the profile gets stronger every time you do meaningful work.</h2>
+        </div>
+        <div className="capability-grid">
+          {capabilities.map((item) => (
+            <article key={item.title} className="capability-card">
+              <item.icon size={24} />
+              <h3>{item.title}</h3>
+              <p>{item.text}</p>
+            </article>
+          ))}
         </div>
       </section>
 
-      <section id="companies" className="mx-auto max-w-[1320px] px-5 py-20 lg:px-8 lg:py-24">
-        <div className="mb-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-end"><div><div className="section-kicker">A better way to be discovered</div><h2 className="mt-4 text-4xl font-semibold tracking-[-0.06em] sm:text-5xl">Good work finds good people.</h2></div><Link href="/register" className="text-sm font-semibold text-[var(--accent)]">See how it works <ArrowRight className="inline" size={15} /></Link></div>
-        <div className="grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
-          <div className="opportunity-card"><div className="flex items-center justify-between"><span className="pill pill-blue">Featured opportunity</span><span className="text-sm text-[var(--muted)]">Today</span></div><h3 className="mt-7 text-3xl font-semibold tracking-[-0.05em]">Build products people remember.</h3><p className="mt-3 max-w-lg leading-7 text-[var(--muted)]">Northstar is looking for curious, generous engineers who want to shape the next generation of collaborative tools.</p><div className="mt-8 flex items-center justify-between border-t border-[var(--line)] pt-5"><div className="flex items-center gap-3"><div className="company-mark">N</div><div><div className="text-sm font-semibold">Northstar</div><div className="text-xs text-[var(--muted)]">Technology · 48 people</div></div></div><Link href="/register" className="btn btn-dark">Meet the team</Link></div></div>
-          <div className="job-list"><div className="flex items-center justify-between"><h3 className="font-semibold">Opportunities people like you are exploring</h3><Search size={17} className="text-[var(--muted)]" /></div>{jobs.map(([title, company, location]) => <div className="job-row" key={title}><div className="company-mark company-mark-soft">{company[0]}</div><div className="min-w-0 flex-1"><div className="truncate text-sm font-semibold">{title}</div><div className="mt-1 text-xs text-[var(--muted)]">{company} · {location}</div></div><ChevronRight size={16} className="text-[var(--muted)]" /></div>)}</div>
+      <section id="professionals" className="split-section">
+        <div>
+          <span className="section-label">For professionals</span>
+          <h2>Build a career identity that is more useful than a list of claims.</h2>
+          <p>
+            Your profile combines the things you choose to share with evidence created while you work:
+            sessions, reports, skill trends, projects, and the people you collaborate with.
+          </p>
+          <Link href="/register" className="text-link">Build your profile <ArrowRight size={16} /></Link>
+        </div>
+        <div className="feature-list">
+          <div><Users size={20} /><span><strong>Professional network</strong><small>Follow people, share work, and stay in touch with collaborators.</small></span></div>
+          <div><Video size={20} /><span><strong>Live rooms</strong><small>Code, draw, discuss, and solve real problems together.</small></span></div>
+          <div><MessageSquareText size={20} /><span><strong>Private conversations</strong><small>Continue the relationship after the work is done.</small></span></div>
         </div>
       </section>
 
-      <footer className="border-t border-[var(--line)] bg-[var(--surface)]"><div className="mx-auto flex max-w-[1320px] flex-col gap-5 px-5 py-8 text-sm text-[var(--muted)] sm:flex-row sm:items-center sm:justify-between lg:px-8"><Logo /><span>Make your next move with people who get it.</span></div></footer>
+      <section id="teams" className="team-section">
+        <div className="section-heading">
+          <span>For teams</span>
+          <h2>Find people with evidence behind the profile.</h2>
+          <p>Search demonstrated skills, compare performance histories, and run live assessments in the same environment.</p>
+        </div>
+        <div className="team-demo">
+          <div className="team-search-row">
+            <div><Search size={17} /> System design</div>
+            <span>32 profiles</span>
+          </div>
+          {[
+            ["Idris Khan", "Distributed systems engineer", "92.8"],
+            ["Maya Chen", "AI systems engineer", "94.2"],
+            ["Kenji Sato", "Security engineer", "88.9"],
+          ].map(([name, role, score]) => (
+            <div className="candidate-row" key={name}>
+              <span className="mini-avatar">{name.split(" ").map((part) => part[0]).join("")}</span>
+              <div><strong>{name}</strong><span>{role}</span></div>
+              <div className="candidate-score"><strong>{score}</strong><span>Proof score</span></div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="final-cta">
+        <div>
+          <h2>Make your work part of your reputation.</h2>
+          <p>Create a profile, join a room, and start building a professional record that gets better with time.</p>
+        </div>
+        <Link href="/register" className="btn-primary btn-large">Join Proof <ArrowRight size={18} /></Link>
+      </section>
+
+      <footer className="marketing-footer">
+        <Logo />
+        <span>© 2026 Proof</span>
+      </footer>
     </main>
   );
 }

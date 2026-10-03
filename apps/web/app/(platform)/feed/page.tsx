@@ -1,1 +1,92 @@
-"use client";import {FormEvent,useState} from "react";import {useMutation,useQuery,useQueryClient} from "@tanstack/react-query";import {Bookmark,MessageCircle,Send} from "lucide-react";import {api} from "@/lib/api";import {Empty,PageHeader} from "@/components/ui";export default function Feed(){const qc=useQueryClient();const [content,setContent]=useState("");const {data=[]}=useQuery({queryKey:["feed"],queryFn:()=>api.get<any[]>("/api/social/feed")});const post=useMutation({mutationFn:()=>api.post("/api/social/posts",{content}),onSuccess:()=>{setContent("");qc.invalidateQueries({queryKey:["feed"]})}});function submit(e:FormEvent){e.preventDefault();if(content.trim())post.mutate()}return <><PageHeader eyebrow="Intelligence network" title="Activity feed" description="Share learning, session insights, and verified growth with people you follow."/><form onSubmit={submit} className="panel mb-6 p-5"><textarea className="input min-h-28 resize-y" placeholder="Share a reasoning insight, challenge reflection, or verified milestone…" maxLength={5000} value={content} onChange={e=>setContent(e.target.value)}/><div className="mt-3 flex items-center justify-between"><span className="text-xs text-zinc-700">Use @email-prefix to mention someone.</span><button disabled={!content.trim()||post.isPending} className="btn-primary"><Send size={15}/>Publish</button></div></form>{data.length?<div className="mx-auto max-w-3xl space-y-4">{data.map((item:any)=><article id={item.id} className="panel p-5" key={item.id}><div className="flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-full bg-indigo-500/15 text-sm font-semibold text-indigo-300">{item.author.name.slice(0,2).toUpperCase()}</div><div><div className="text-sm font-semibold">{item.author.name}</div><div className="text-xs text-zinc-600">{item.author.headline??"PoI member"} • {new Date(item.createdAt).toLocaleString()}</div></div></div><p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-zinc-300">{item.content}</p><div className="mt-5 flex items-center gap-5 border-t border-white/10 pt-4 text-xs text-zinc-600"><button className="flex items-center gap-2 hover:text-white"><MessageCircle size={15}/>{item._count.comments}</button><button onClick={()=>api.post(`/api/social/posts/${item.id}/bookmark`).catch(()=>undefined)} className="flex items-center gap-2 hover:text-white"><Bookmark size={15}/>{item._count.bookmarks}</button></div>{item.comments?.length>0&&<div className="mt-4 space-y-3 rounded-xl bg-black/20 p-4">{item.comments.map((comment:any)=><div key={comment.id} className="text-sm"><span className="font-medium">{comment.author.name}</span><span className="ml-2 text-zinc-500">{comment.content}</span></div>)}</div>}</article>)}</div>:<Empty title="Your feed is quiet" description="Follow intelligence profiles or publish the first update to begin your network."/>}</>}
+"use client";
+
+import { FormEvent, useState } from "react";
+import Link from "next/link";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Bookmark, MessageCircle, Send } from "lucide-react";
+import { api } from "@/lib/api";
+import { Avatar, Empty, PageHeader } from "@/components/ui";
+import { useAuth } from "@/components/auth-provider";
+
+export default function Feed() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const [content, setContent] = useState("");
+  const { data = [] } = useQuery({ queryKey: ["feed"], queryFn: () => api.get<any[]>("/api/social/feed") });
+  const post = useMutation({
+    mutationFn: () => api.post("/api/social/posts", { content }),
+    onSuccess: () => {
+      setContent("");
+      qc.invalidateQueries({ queryKey: ["feed"] });
+    },
+  });
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (content.trim()) post.mutate();
+  }
+
+  return (
+    <>
+      <PageHeader title="Network" description="Updates, ideas, and work from people you follow." />
+      <div className="mx-auto max-w-3xl">
+        <form onSubmit={submit} className="section-card mb-4 p-4">
+          <div className="flex gap-3">
+            <Avatar name={user?.name ?? "You"} size="md" />
+            <div className="min-w-0 flex-1">
+              <textarea
+                className="input min-h-24 resize-y border-0 bg-[var(--surface-subtle)] shadow-none focus:shadow-none"
+                placeholder="Share something you learned, built, or changed your mind about…"
+                maxLength={5000}
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+              />
+              <div className="mt-3 flex items-center justify-between gap-3">
+                <span className="text-xs subtle-text">Use @email-prefix to mention someone.</span>
+                <button disabled={!content.trim() || post.isPending} className="btn-primary"><Send size={15} /> Post</button>
+              </div>
+            </div>
+          </div>
+        </form>
+
+        {data.length ? (
+          <div className="space-y-3">
+            {data.map((item: any) => (
+              <article id={item.id} className="section-card p-5" key={item.id}>
+                <div className="flex items-start gap-3">
+                  <Link href={`/profile/${item.author.id}`}><Avatar name={item.author.name} size="md" /></Link>
+                  <div className="min-w-0">
+                    <Link href={`/profile/${item.author.id}`} className="text-sm font-semibold hover:underline">{item.author.name}</Link>
+                    <div className="mt-0.5 text-xs subtle-text">
+                      {item.author.headline ?? "Proof member"} · {new Date(item.createdAt).toLocaleString()}
+                    </div>
+                  </div>
+                </div>
+                <p className="mt-4 whitespace-pre-wrap text-[15px] leading-7">{item.content}</p>
+                <div className="mt-5 flex items-center gap-5 border-t pt-3 text-xs subtle-text" style={{ borderColor: "var(--line)" }}>
+                  <button className="flex items-center gap-2 hover:text-[var(--ink)]"><MessageCircle size={16} /> {item._count.comments}</button>
+                  <button onClick={() => api.post(`/api/social/posts/${item.id}/bookmark`).catch(() => undefined)} className="flex items-center gap-2 hover:text-[var(--ink)]"><Bookmark size={16} /> {item._count.bookmarks}</button>
+                </div>
+                {item.comments?.length > 0 && (
+                  <div className="mt-4 space-y-3 border-t pt-4" style={{ borderColor: "var(--line)" }}>
+                    {item.comments.map((comment: any) => (
+                      <div key={comment.id} className="flex gap-2.5">
+                        <Avatar name={comment.author.name} size="sm" />
+                        <div className="rounded-xl bg-[var(--surface-subtle)] px-3 py-2 text-sm">
+                          <span className="font-semibold">{comment.author.name}</span>
+                          <span className="ml-2">{comment.content}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        ) : (
+          <Empty title="Your network is quiet" description="Follow people or publish the first update to start your feed." />
+        )}
+      </div>
+    </>
+  );
+}

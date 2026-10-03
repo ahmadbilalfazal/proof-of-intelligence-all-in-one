@@ -1,1 +1,56 @@
-"use client";import Link from "next/link";import {useState} from "react";import {useQuery} from "@tanstack/react-query";import {Medal} from "lucide-react";import {api} from "@/lib/api";import {PageHeader} from "@/components/ui";export default function Rankings(){const [period,setPeriod]=useState("all");const {data=[]}=useQuery({queryKey:["rankings",period],queryFn:()=>api.get<any[]>(`/api/challenges/rankings?period=${period}`)});return <><PageHeader eyebrow="Global intelligence index" title="Verified rankings" description="Ranking is based on analyzed live-session evidence rather than popularity, profile completeness, or self-reported credentials." action={<div className="flex rounded-xl border border-white/10 bg-white/[.03] p-1">{["weekly","monthly","all"].map(value=><button key={value} onClick={()=>setPeriod(value)} className={`rounded-lg px-3 py-2 text-xs font-medium capitalize ${period===value?"bg-white/10 text-white":"text-zinc-600"}`}>{value}</button>)}</div>}/><div className="panel overflow-hidden"><div className="grid grid-cols-[64px_1fr_110px_90px] gap-3 border-b border-white/10 px-5 py-3 text-[10px] font-semibold uppercase tracking-[.17em] text-zinc-700"><span>Rank</span><span>Person</span><span>Score</span><span>Sessions</span></div>{data.map((row:any)=><Link href={`/profile/${row.user?.id}`} key={row.user?.id} className="grid grid-cols-[64px_1fr_110px_90px] items-center gap-3 border-b border-white/5 px-5 py-4 text-sm last:border-0 hover:bg-white/[.025]"><span className="flex items-center gap-2 font-semibold text-zinc-500">{row.rank<=3&&<Medal size={15} className="text-indigo-400"/>}{row.rank}</span><span><span className="font-medium">{row.user?.name}</span><span className="ml-3 hidden text-xs text-zinc-700 sm:inline">{row.user?.country??"Global"}</span></span><span className="font-semibold text-indigo-300">{Number(row.score).toFixed(1)}</span><span className="text-zinc-600">{row.sessions}</span></Link>)}{!data.length&&<div className="p-10 text-center text-sm text-zinc-600">Rankings populate after completed, analyzed sessions.</div>}</div></>}
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import { Avatar, PageHeader } from "@/components/ui";
+
+export default function Rankings() {
+  const [period, setPeriod] = useState("all");
+  const { data = [] } = useQuery({ queryKey: ["rankings", period], queryFn: () => api.get<any[]>(`/api/challenges/rankings?period=${period}`) });
+
+  return (
+    <>
+      <PageHeader
+        title="People"
+        description="Explore performance records built from analyzed live sessions."
+        action={
+          <div className="flex gap-1 rounded-lg border p-1" style={{ borderColor: "var(--line)", background: "var(--surface)" }}>
+            {["weekly", "monthly", "all"].map((value) => (
+              <button
+                key={value}
+                onClick={() => setPeriod(value)}
+                className="rounded-md px-3 py-1.5 text-xs font-semibold capitalize"
+                style={period === value ? { background: "var(--surface-subtle)", color: "var(--ink)" } : { color: "var(--muted)" }}
+              >
+                {value}
+              </button>
+            ))}
+          </div>
+        }
+      />
+
+      <div className="section-card overflow-x-auto">
+        <div className="grid min-w-[620px] grid-cols-[60px_1fr_120px_100px] gap-4 border-b px-5 py-3 text-xs font-semibold subtle-text" style={{ borderColor: "var(--line)" }}>
+          <span>Rank</span><span>Person</span><span>Score</span><span>Sessions</span>
+        </div>
+        {data.map((row: any) => (
+          <Link href={`/profile/${row.user?.id}`} key={row.user?.id} className="grid min-w-[620px] grid-cols-[60px_1fr_120px_100px] items-center gap-4 border-b px-5 py-4 last:border-b-0 hover:bg-[var(--surface-subtle)]" style={{ borderColor: "var(--line)" }}>
+            <span className="text-sm font-semibold subtle-text">{row.rank}</span>
+            <span className="flex items-center gap-3">
+              <Avatar name={row.user?.name ?? "User"} size="sm" />
+              <span>
+                <span className="block text-sm font-semibold">{row.user?.name}</span>
+                <span className="mt-0.5 block text-xs subtle-text">{row.user?.country ?? "Global"}{row.user?.university ? ` · ${row.user.university}` : ""}</span>
+              </span>
+            </span>
+            <span className="text-sm font-semibold">{Number(row.score).toFixed(1)}</span>
+            <span className="text-sm subtle-text">{row.sessions}</span>
+          </Link>
+        ))}
+        {!data.length && <div className="p-10 text-center text-sm subtle-text">Rankings populate after completed, analyzed sessions.</div>}
+      </div>
+    </>
+  );
+}

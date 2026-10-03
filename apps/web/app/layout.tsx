@@ -3,29 +3,28 @@ import "./globals.css";
 import { Providers } from "@/components/providers";
 
 export const metadata: Metadata = {
-  title: "Proof | People. Work. Possibility.",
-  description: "A professional network for the people, work, and possibilities shaping what comes next.",
+  title: {
+    default: "Proof",
+    template: "%s · Proof",
+  },
+  description: "A professional network built around demonstrated work, live collaboration, and verifiable growth.",
 };
 
 const themeScript = `(() => {
   try {
     const saved = localStorage.getItem('poi-theme');
-    const preferred = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    const preferred = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     document.documentElement.dataset.theme = saved || preferred;
   } catch {
-    document.documentElement.dataset.theme = 'dark';
+    document.documentElement.dataset.theme = 'light';
   }
 })()`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
-      <body>
-        <Providers>{children}</Providers>
-      </body>
+      <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
+      <body><Providers>{children}</Providers></body>
     </html>
   );
 }
