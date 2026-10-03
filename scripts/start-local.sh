@@ -38,6 +38,7 @@ path.write_text(text)
 PY
 fi
 
+
 docker compose down --remove-orphans
 docker compose config --quiet
 docker compose --parallel 1 build --pull api worker sandbox web

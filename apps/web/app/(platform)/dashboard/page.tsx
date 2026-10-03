@@ -69,7 +69,7 @@ function ScoreHistory({ history }: { history: ScorePoint[] }) {
         <path d={line} fill="none" stroke="var(--accent)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
         {coords.map((point, index) => <g key={history[index]?.id ?? index}>
           <circle cx={point.x} cy={point.y} r={index === coords.length - 1 ? 5 : 3.5} fill={index === coords.length - 1 ? "var(--signal)" : "var(--surface)"} stroke={index === coords.length - 1 ? "var(--signal)" : "var(--accent)"} strokeWidth="2"/>
-          <text x={point.x} y={Math.max(12, point.y - 10)} textAnchor="middle" fill="var(--text)" fontSize="10" fontFamily="monospace">{point.value.toFixed(1)}</text>
+          <text x={point.x} y={Math.max(12, point.y - 10)} textAnchor="middle" fill="var(--ink)" fontSize="10" fontFamily="monospace">{point.value.toFixed(1)}</text>
         </g>)}
       </svg>
       <div className="mt-1 flex justify-between font-mono text-[9px] uppercase tracking-[.12em]" style={{ color: "var(--faint)" }}>
