@@ -261,6 +261,7 @@ model Room {
   updatedAt        DateTime          @updatedAt
   host             User              @relation("RoomHost", fields: [hostId], references: [id], onDelete: Restrict)
   challenge        Challenge?        @relation(fields: [challengeId], references: [id], onDelete: SetNull)
+  company          Company?          @relation(fields: [companyId], references: [id], onDelete: SetNull)
   participants     RoomParticipant[]
   events           RoomEvent[]
   invitations      RoomInvitation[]
