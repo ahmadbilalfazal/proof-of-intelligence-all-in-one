@@ -88,6 +88,79 @@ jobs:
             http://127.0.0.1:3000/api/auth/login)
           test "$login_status" = "200"
           grep -q '"accessToken"' /tmp/proof-login.json
+
+          owner_status=$(curl --silent --show-error --max-time 15 \
+            --output /tmp/proof-owner-register.json \
+            --write-out "%{http_code}" \
+            --header "Content-Type: application/json" \
+            --data '{"name":"CI Owner","email":"ci-owner@proof.local","password":"ProofSmoke123!"}' \
+            http://127.0.0.1:3000/api/auth/register)
+          test "$owner_status" = "201"
+          owner_token=$(node -e 'const x=require("/tmp/proof-owner-register.json"); process.stdout.write(x.data.accessToken)')
+
+          owner_onboarding_status=$(curl --silent --show-error --max-time 15 \
+            --output /tmp/proof-owner-onboarding.json \
+            --write-out "%{http_code}" \
+            --header "Content-Type: application/json" \
+            --header "Authorization: Bearer $owner_token" \
+            --data '{"name":"CI Owner","headline":"Product leader","location":"Test City","country":"United States","industry":"Software & Technology","currentTitle":"Founder","currentCompany":"CI Labs","isStudent":false,"skills":[{"name":"Product Strategy","level":4}],"intents":["BUILD_PROFILE","HIRE","REPRESENT_COMPANY"]}' \
+            http://127.0.0.1:3000/api/users/me/onboarding)
+          test "$owner_onboarding_status" = "200"
+
+          company_status=$(curl --silent --show-error --max-time 15 \
+            --output /tmp/proof-company.json \
+            --write-out "%{http_code}" \
+            --header "Content-Type: application/json" \
+            --header "Authorization: Bearer $owner_token" \
+            --data '{"name":"CI Labs","tagline":"Integration test company","industry":"Software & Technology","headquarters":"Test City","companySize":"11–50"}' \
+            http://127.0.0.1:3000/api/company/companies)
+          test "$company_status" = "201"
+          company_id=$(node -e 'const x=require("/tmp/proof-company.json"); process.stdout.write(x.data.id)')
+
+          member_status=$(curl --silent --show-error --max-time 15 \
+            --output /tmp/proof-member-register.json \
+            --write-out "%{http_code}" \
+            --header "Content-Type: application/json" \
+            --data '{"name":"CI Member","email":"ci-member@proof.local","password":"ProofSmoke123!"}' \
+            http://127.0.0.1:3000/api/auth/register)
+          test "$member_status" = "201"
+          member_token=$(node -e 'const x=require("/tmp/proof-member-register.json"); process.stdout.write(x.data.accessToken)')
+
+          member_onboarding_status=$(curl --silent --show-error --max-time 15 \
+            --output /tmp/proof-member-onboarding.json \
+            --write-out "%{http_code}" \
+            --header "Content-Type: application/json" \
+            --header "Authorization: Bearer $member_token" \
+            --data '{"name":"CI Member","headline":"Operations professional","location":"Test City","country":"United States","industry":"Operations","currentTitle":"Operations Analyst","isStudent":false,"skills":[{"name":"Operations","level":3}],"intents":["BUILD_PROFILE","NETWORK"]}' \
+            http://127.0.0.1:3000/api/users/me/onboarding)
+          test "$member_onboarding_status" = "200"
+
+          join_status=$(curl --silent --show-error --max-time 15 \
+            --output /tmp/proof-join.json \
+            --write-out "%{http_code}" \
+            --header "Content-Type: application/json" \
+            --header "Authorization: Bearer $member_token" \
+            --data '{}' \
+            "http://127.0.0.1:3000/api/company/companies/$company_id/join-request")
+          test "$join_status" = "201"
+          request_id=$(node -e 'const x=require("/tmp/proof-join.json"); process.stdout.write(x.data.id)')
+
+          review_status=$(curl --silent --show-error --max-time 15 \
+            --output /tmp/proof-review.json \
+            --write-out "%{http_code}" \
+            --header "Content-Type: application/json" \
+            --header "Authorization: Bearer $owner_token" \
+            --data '{"approved":true}' \
+            "http://127.0.0.1:3000/api/company/companies/$company_id/join-requests/$request_id/review")
+          test "$review_status" = "204"
+
+          workspace_status=$(curl --silent --show-error --max-time 15 \
+            --output /tmp/proof-member-workspace.json \
+            --write-out "%{http_code}" \
+            --header "Authorization: Bearer $member_token" \
+            http://127.0.0.1:3000/api/company/workspace)
+          test "$workspace_status" = "200"
+          grep -q '"CI Labs"' /tmp/proof-member-workspace.json
       - name: Stop Proof stack
         if: always()
         run: docker compose down -v --remove-orphans
