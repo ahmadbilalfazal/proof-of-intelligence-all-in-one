@@ -271,8 +271,10 @@ roomsRouter.post("/:id/join", requireAuth, async (req, res) => {
   const existing = room.participants.find((participant) => participant.userId === req.auth!.id);
   const invitation = room.invitations[0];
 
+  const invitationRequired =
+    room.type === RoomType.INVITE_ONLY || room.type === RoomType.COMPANY_ASSESSMENT;
   if (
-    [RoomType.INVITE_ONLY, RoomType.COMPANY_ASSESSMENT].includes(room.type) &&
+    invitationRequired &&
     !existing &&
     !invitation &&
     req.auth!.role !== "ADMIN"
@@ -312,7 +314,8 @@ roomsRouter.post("/:id/join", requireAuth, async (req, res) => {
 
   const requestedRole = input.asSpectator ? ParticipantRole.SPECTATOR : ParticipantRole.PARTICIPANT;
   const role =
-    existing && [ParticipantRole.HOST, ParticipantRole.MODERATOR].includes(existing.role)
+    existing &&
+    (existing.role === ParticipantRole.HOST || existing.role === ParticipantRole.MODERATOR)
       ? existing.role
       : requestedRole;
 
@@ -372,8 +375,10 @@ roomsRouter.post("/:id/invitations", requireAuth, async (req, res) => {
   });
 
   const canInvite =
-    room?.participants.some((participant) =>
-      [ParticipantRole.HOST, ParticipantRole.MODERATOR].includes(participant.role),
+    room?.participants.some(
+      (participant) =>
+        participant.role === ParticipantRole.HOST ||
+        participant.role === ParticipantRole.MODERATOR,
     ) || req.auth!.role === "ADMIN";
 
   if (!room || !canInvite) {
