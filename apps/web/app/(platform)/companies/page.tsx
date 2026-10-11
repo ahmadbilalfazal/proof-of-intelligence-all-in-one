@@ -4,7 +4,7 @@ import { FormEvent, Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Building2, CheckCircle2, Plus, Search, X } from "lucide-react";
+import { CheckCircle2, Plus, Search, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { Avatar, Empty, PageHeader } from "@/components/ui";
 
