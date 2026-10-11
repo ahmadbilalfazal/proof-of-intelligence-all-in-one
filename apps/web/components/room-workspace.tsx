@@ -215,9 +215,10 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
   const media = useMedia(socket, roomId, user?.id ?? "");
 
   useEffect(() => {
+    if (room?.status !== "LIVE") return;
     const timer = setInterval(() => setSeconds((value) => Math.max(0, value - 1)), 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [room?.status]);
 
   useEffect(() => {
     if (room && user && room.participants.some((participant) => participant.user.id === user.id)) setJoined(true);
@@ -269,6 +270,56 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
     };
   }, [joined, roomId, socket, user]);
 
+  useEffect(() => {
+    if (!joined) return;
+    let cancelled = false;
+
+    api.get<any[]>(`/api/rooms/${roomId}/replay`)
+      .then((events) => {
+        if (cancelled) return;
+        const nextChat: Chat[] = [];
+        let nextCode = starters.typescript.value;
+        let nextLanguage = "typescript";
+        let nextNotes = "";
+        let nextPaths: DrawPath[] = [];
+        let nextSeconds = 30 * 60;
+
+        for (const event of events) {
+          if (event.type === "CHAT") {
+            nextChat.push({
+              id: event.id,
+              userId: event.userId,
+              name: event.user?.name ?? "Participant",
+              text: String(event.payload?.text ?? ""),
+              at: event.createdAt,
+            });
+          }
+          if (event.type === "CODE_UPDATE") {
+            if (typeof event.payload?.content === "string") nextCode = event.payload.content;
+            if (typeof event.payload?.language === "string") nextLanguage = event.payload.language;
+          }
+          if (event.type === "NOTES_UPDATE" && typeof event.payload?.content === "string") {
+            nextNotes = event.payload.content;
+          }
+          if (event.type === "WHITEBOARD" && event.payload?.clear) nextPaths = [];
+          if (event.type === "WHITEBOARD" && event.payload?.path) nextPaths.push(event.payload.path as DrawPath);
+          if (event.type === "TIMER" && typeof event.payload?.seconds === "number") nextSeconds = event.payload.seconds;
+        }
+
+        setChat(nextChat);
+        setCode(nextCode);
+        setLanguage(nextLanguage);
+        setNotes(nextNotes);
+        setPaths(nextPaths);
+        setSeconds(nextSeconds);
+      })
+      .catch(() => undefined);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [joined, roomId]);
+
   async function join() {
     setJoinError("");
     try {
@@ -281,9 +332,10 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
   }
 
   const sendEvent = useCallback(async (type: string, payload: Record<string, unknown>) => {
+    if (room?.status !== "LIVE") throw new Error("The room is not live");
     if (!socket.connected) throw new Error("The real-time connection is not ready");
     return emitWithAck(socket, "room:event", { roomId, operationId: crypto.randomUUID(), type, payload });
-  }, [roomId, socket]);
+  }, [room?.status, roomId, socket]);
 
   async function sendChat(event: FormEvent) {
     event.preventDefault();
@@ -319,6 +371,8 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
   }
 
   function startPath(event: PointerEvent<SVGSVGElement>) {
+    const role = room?.participants.find((participant) => participant.user.id === user?.id)?.role;
+    if (room?.status !== "LIVE" || role === "SPECTATOR") return;
     const bounds = event.currentTarget.getBoundingClientRect();
     drawing.current = { id: crypto.randomUUID(), userId: user?.id ?? "", points: [[event.clientX - bounds.left, event.clientY - bounds.top]] };
     setPaths((current) => [...current, drawing.current!]);
@@ -352,8 +406,60 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
     await refetch();
   }
 
-  if (!room || !user) return <div className="text-zinc-600">Loading synchronized room…</div>;
-  if (!joined) return <><PageHeader eyebrow={room.type.replaceAll("_", " ")} title={room.title} description={room.description || "A synchronized room for live reasoning and collaborative evidence."}/><div className="mx-auto max-w-lg panel p-6"><div className="flex items-center justify-between"><div><div className="font-semibold">Join live workspace</div><div className="mt-1 text-xs text-zinc-600">Hosted by {room.host.name} • {room.participants.length}/{room.capacity} present</div></div><Badge>{room.status}</Badge></div>{room.type === "PRIVATE" && <div className="mt-6"><label className="label">Access code</label><input className="input" type="password" value={accessCode} onChange={(event) => setAccessCode(event.target.value)}/></div>}<label className="mt-5 flex items-center gap-3 text-sm text-zinc-400"><input type="checkbox" checked={asSpectator} onChange={(event) => setAsSpectator(event.target.checked)}/>Join as spectator</label>{joinError && <div className="mt-4 rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-300">{joinError}</div>}<button onClick={join} className="btn-primary mt-6 w-full">Enter synchronized room</button></div></>;
+  if (!room || !user) return <div className="text-sm subtle-text">Loading room…</div>;
+
+  if (!joined) {
+    const closed = room.status === "COMPLETED" || room.status === "CANCELLED";
+    return (
+      <>
+        <PageHeader
+          eyebrow={room.type.replaceAll("_", " ")}
+          title={room.title}
+          description={room.description || "A live workspace for collaborative work and evidence."}
+        />
+        <div className="mx-auto max-w-xl section-card">
+          <div className="section-card-header">
+            <div>
+              <h2>{closed ? "Room closed" : "Join workspace"}</h2>
+              <p>Hosted by {room.host.name} · {room.participants.length}/{room.capacity} present</p>
+            </div>
+            <Badge>{room.status}</Badge>
+          </div>
+          <div className="p-5">
+            {closed ? (
+              <div className="text-sm subtle-text">
+                This room has ended. Only existing participants and authorized reviewers can access its replay.
+              </div>
+            ) : (
+              <>
+                {room.type === "PRIVATE" && (
+                  <div>
+                    <label className="label">Access code</label>
+                    <input
+                      className="input"
+                      type="password"
+                      value={accessCode}
+                      onChange={(event) => setAccessCode(event.target.value)}
+                    />
+                  </div>
+                )}
+                <label className="mt-4 flex items-center gap-2 text-xs subtle-text">
+                  <input
+                    type="checkbox"
+                    checked={asSpectator}
+                    onChange={(event) => setAsSpectator(event.target.checked)}
+                  />
+                  Join as spectator
+                </label>
+                {joinError && <div className="form-error mt-4">{joinError}</div>}
+                <button onClick={join} className="btn-primary mt-5 w-full">Join room</button>
+              </>
+            )}
+          </div>
+        </div>
+      </>
+    );
+  }
 
   const timer = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
   const workspaceTabs: Array<{ value: typeof active; Icon: LucideIcon; label: string }> = [
@@ -361,30 +467,288 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
     { value: "notes", Icon: FileText, label: "Notes" },
     { value: "whiteboard", Icon: Palette, label: "Whiteboard" },
   ];
-  return <div className="room-instrument -m-4 min-h-[calc(100dvh-5rem)] overflow-hidden bg-[#07080b] sm:-m-7 lg:-m-10 lg:h-screen lg:min-h-0">
-    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3 sm:px-5">
-      <div className="flex min-w-0 items-center gap-3"><div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-indigo-500/15 text-indigo-400"><Radio size={17}/></div><div className="min-w-0"><div className="truncate text-sm font-semibold">{room.title}</div><div className="text-[11px] text-zinc-600">{room.type.replaceAll("_", " ")} • {room.status}</div></div></div>
-      <div className="flex flex-wrap items-center gap-2"><div className="rounded-lg border border-white/10 bg-black/30 px-3 py-2 font-mono text-sm text-zinc-300">{timer}</div>{room.host.id === user.id && <><button onClick={() => { setSeconds(30 * 60); void sendEvent("TIMER", { seconds: 30 * 60 }); }} className="btn-secondary px-3"><CircleStop size={15}/></button>{room.status === "SCHEDULED" && <button onClick={() => void setRoomStatus("start")} className="btn-primary px-3">Start</button>}{room.status === "LIVE" && <button onClick={() => void setRoomStatus("end")} className="btn-secondary px-3 text-red-300">End</button>}</>}<button onClick={() => void toggleRecordingConsent()} className={cn("btn-secondary px-3 text-xs", room.participants.find((participant) => participant.user.id === user.id)?.recordingConsent && "text-emerald-300")}>Record consent</button><button onClick={() => void media.toggleMic()} className={cn("btn-secondary px-3", media.micOn && "text-emerald-300")}>{media.micOn ? <Mic size={16}/> : <MicOff size={16}/>}</button><button onClick={() => void media.toggleCamera()} className={cn("btn-secondary px-3", media.cameraOn && "text-emerald-300")}>{media.cameraOn ? <Video size={16}/> : <VideoOff size={16}/>}</button><button onClick={() => void media.shareScreen()} className="btn-secondary px-3"><MonitorUp size={16}/></button></div>
-    </header>
-    <div className="grid min-h-0 xl:h-[calc(100%-65px)] xl:grid-cols-[minmax(0,1fr)_340px] xl:overflow-hidden">
-      <main className="min-h-0 min-w-0 border-r border-white/10 xl:overflow-hidden">
-        <div className="flex items-center justify-between border-b border-white/10 px-3 py-2"><div className="flex gap-1">{workspaceTabs.map(({ value, Icon, label }) => <button key={String(value)} onClick={() => setActive(value)} className={cn("flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-zinc-600 hover:text-white",active === value && "bg-white/[.07] text-white")}><Icon size={14}/>{label}</button>)}</div><button className="rounded-lg p-2 text-zinc-600 hover:bg-white/5 hover:text-white"><Maximize2 size={15}/></button></div>
-        {active === "code" && <div className="grid h-[720px] min-h-0 grid-rows-[minmax(0,1fr)_180px] xl:h-[calc(100%-49px)]"><div className="min-h-0 overflow-hidden"><div className="flex items-center justify-between border-b border-white/10 bg-black/20 px-3 py-2"><select className="rounded-lg border border-white/10 bg-black/30 px-3 py-1.5 text-xs outline-none" value={language} onChange={(event) => { const next = event.target.value; setLanguage(next); setCode(starters[next].value); void sendEvent("CODE_UPDATE", { content: starters[next].value, language: next }); }}>{Object.keys(starters).map((item) => <option key={item}>{item}</option>)}</select><button onClick={execute} disabled={running} className="btn-primary px-3 py-1.5"><Play size={14}/>{running ? "Running" : "Run"}</button></div><Editor height="calc(100% - 47px)" language={language === "cpp" ? "cpp" : language} theme="vs-dark" value={code} onChange={(value) => { const next = value ?? ""; setCode(next); void sendEvent("CODE_UPDATE", { content: next, language }).catch(() => undefined); }} options={{ minimap: { enabled: false }, fontSize: 14, wordWrap: "on", padding: { top: 18 }, automaticLayout: true, scrollBeyondLastLine: false }}/></div><div className="border-t border-white/10 bg-black/30 p-4 font-mono text-xs"><div className="mb-3 flex items-center justify-between text-[10px] uppercase tracking-[.16em] text-zinc-700"><span>Execution output</span>{run && <span>{run.durationMs}ms • exit {run.exitCode}</span>}</div><pre className="max-h-40 overflow-auto whitespace-pre-wrap text-zinc-400">{run ? `${run.stdout}${run.stderr ? `\n${run.stderr}` : ""}` : "Run code to produce sandboxed execution evidence."}</pre></div></div>}
-        {active === "notes" && <textarea className="h-[680px] w-full resize-none xl:h-[calc(100%-49px)] bg-transparent p-7 text-sm leading-7 text-zinc-300 outline-none placeholder:text-zinc-700" placeholder="Capture assumptions, decisions, hypotheses, equations, and explanations…" value={notes} onChange={(event) => { setNotes(event.target.value); void sendEvent("NOTES_UPDATE", { content: event.target.value }).catch(() => undefined); }}/>} 
-        {active === "whiteboard" && <div className="relative h-[680px] overflow-hidden xl:h-[calc(100%-49px)] bg-[radial-gradient(circle,rgba(255,255,255,.08)_1px,transparent_1px)] [background-size:24px_24px]"><svg className="h-full w-full touch-none" onPointerDown={startPath} onPointerMove={movePath} onPointerUp={endPath} onPointerCancel={endPath}>{paths.map((path) => <polyline key={path.id} points={path.points.map((point) => point.join(",")).join(" ")} fill="none" stroke={path.userId === user.id ? "#818cf8" : "#67e8f9"} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>)}</svg><button onClick={() => { setPaths([]); void sendEvent("WHITEBOARD", { clear: true }); }} className="btn-secondary absolute right-4 top-4">Clear board</button></div>}
-      </main>
-      <aside className="grid h-[650px] min-h-0 grid-rows-[auto_auto_minmax(0,1fr)_auto] overflow-hidden bg-black/20 xl:h-auto">
-        <div className="border-b border-white/10 p-4"><div className="mb-3 flex items-center justify-between"><div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[.15em] text-zinc-600"><Camera size={14}/>Live media</div><button onClick={() => void media.startCamera()} className="text-xs text-indigo-400">Enable</button></div><div className="grid grid-cols-2 gap-2"><video ref={media.localVideo} autoPlay muted playsInline className="aspect-video rounded-lg bg-black object-cover"/>{Object.entries(media.remoteStreams).slice(0,3).map(([id,stream]) => <RemoteVideo key={id} stream={stream}/>)}</div></div>
-        <div className="border-b border-white/10 p-4"><div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[.15em] text-zinc-600"><Users size={14}/>Presence</div><div className="flex flex-wrap gap-2">{room.participants.map((participant) => <div key={participant.user.id} className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[.03] px-2.5 py-1.5 text-xs"><span className={cn("h-1.5 w-1.5 rounded-full", presence[participant.user.id]?.online || participant.user.id === user.id ? "bg-emerald-400" : "bg-zinc-700")}/>{participant.user.name.split(" ")[0]}<span className="text-[9px] uppercase text-zinc-700">{participant.role}</span></div>)}</div></div>
-        <div className="space-y-3 overflow-y-auto p-4">{chat.map((item) => <div key={item.id} className="rounded-xl border border-white/10 bg-white/[.025] p-3"><div className="mb-1 flex items-center justify-between"><span className="text-xs font-semibold text-indigo-300">{item.name}</span><span className="text-[9px] text-zinc-700">{new Date(item.at).toLocaleTimeString()}</span></div><p className="text-sm leading-5 text-zinc-400">{item.text}</p></div>)}</div>
-        <div className="border-t border-white/10">{socketError && <div className="border-b border-amber-400/20 bg-amber-400/10 px-3 py-2 text-[11px] text-amber-200">{socketError}</div>}<form onSubmit={sendChat} className="flex gap-2 p-3"><input className="input py-2" placeholder={socketReady ? "Explain your thinking…" : "Connecting live channel…"} value={message} onChange={(event) => setMessage(event.target.value)}/><button type="submit" disabled={!socketReady || !message.trim()} className="btn-primary px-3" aria-label="Send message"><Send size={15}/></button></form></div>
-      </aside>
+  const currentParticipant = room.participants.find((participant) => participant.user.id === user.id);
+  const live = room.status === "LIVE";
+  const canEdit = live && currentParticipant?.role !== "SPECTATOR";
+  const isHost = room.host.id === user.id;
+
+  return (
+    <div className="room-shell">
+      <header className="room-topbar">
+        <div className="room-title-wrap">
+          <span className={live ? "room-live-dot" : "h-2 w-2 rounded-full bg-[#58616c]"} />
+          <div className="min-w-0">
+            <strong>{room.title}</strong>
+            <small>{room.type.replaceAll("_", " ")} · {room.status}</small>
+          </div>
+        </div>
+
+        <div className="room-actions">
+          <div className="room-timer">{timer}</div>
+          {isHost && (
+            <>
+              <button
+                type="button"
+                className="room-icon-action"
+                disabled={!live}
+                title="Reset timer"
+                onClick={() => {
+                  setSeconds(30 * 60);
+                  if (live) void sendEvent("TIMER", { seconds: 30 * 60 });
+                }}
+              >
+                <CircleStop size={14} />
+              </button>
+              {room.status === "SCHEDULED" && (
+                <button type="button" onClick={() => void setRoomStatus("start")} className="room-action">
+                  <Radio size={13} /> Start room
+                </button>
+              )}
+              {room.status === "LIVE" && (
+                <button type="button" onClick={() => void setRoomStatus("end")} className="room-action room-action-danger">
+                  End room
+                </button>
+              )}
+            </>
+          )}
+
+          <button
+            type="button"
+            onClick={() => void toggleRecordingConsent()}
+            className={cn("room-action", currentParticipant?.recordingConsent && "room-action-active")}
+          >
+            Record {currentParticipant?.recordingConsent ? "allowed" : "off"}
+          </button>
+          <button type="button" disabled={!live} onClick={() => void media.toggleMic()} className={cn("room-icon-action", media.micOn && "room-action-active")}>
+            {media.micOn ? <Mic size={14} /> : <MicOff size={14} />}
+          </button>
+          <button type="button" disabled={!live} onClick={() => void media.toggleCamera()} className={cn("room-icon-action", media.cameraOn && "room-action-active")}>
+            {media.cameraOn ? <Video size={14} /> : <VideoOff size={14} />}
+          </button>
+          <button type="button" disabled={!live} onClick={() => void media.shareScreen()} className="room-icon-action" title="Share screen">
+            <MonitorUp size={14} />
+          </button>
+        </div>
+      </header>
+
+      {!live && (
+        <div className="room-alert">
+          {room.status === "SCHEDULED"
+            ? "The room has not started yet. Collaborative evidence and media become active when the host starts the room."
+            : "This room is complete. You are viewing the final collaborative state in read-only mode."}
+        </div>
+      )}
+
+      <div className="room-layout" style={!live ? { height: "calc(100vh - 143px)" } : undefined}>
+        <main className="room-main">
+          <div className="room-tool-tabs">
+            <div className="flex gap-1">
+              {workspaceTabs.map(({ value, Icon, label }) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setActive(value)}
+                  className={cn("room-tool-tab", active === value && "room-tool-tab-active")}
+                >
+                  <Icon size={13} /> {label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="room-icon-action"
+              title="Enter full screen"
+              onClick={() => void document.documentElement.requestFullscreen?.()}
+            >
+              <Maximize2 size={13} />
+            </button>
+          </div>
+
+          {active === "code" && (
+            <div className="room-code-shell">
+              <div className="min-h-0 overflow-hidden">
+                <div className="room-editor-head">
+                  <select
+                    className="room-select"
+                    value={language}
+                    disabled={!canEdit}
+                    onChange={(event) => {
+                      const next = event.target.value;
+                      setLanguage(next);
+                      setCode(starters[next].value);
+                      if (canEdit) void sendEvent("CODE_UPDATE", { content: starters[next].value, language: next });
+                    }}
+                  >
+                    {Object.keys(starters).map((item) => <option key={item}>{item}</option>)}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={execute}
+                    disabled={running || !canEdit}
+                    className="room-run-button"
+                  >
+                    <Play size={12} /> {running ? "Running" : "Run"}
+                  </button>
+                </div>
+                <Editor
+                  height="calc(100% - 40px)"
+                  language={language === "cpp" ? "cpp" : language}
+                  theme="vs-dark"
+                  value={code}
+                  onChange={(value) => {
+                    const next = value ?? "";
+                    setCode(next);
+                    if (canEdit) void sendEvent("CODE_UPDATE", { content: next, language }).catch(() => undefined);
+                  }}
+                  options={{
+                    readOnly: !canEdit,
+                    minimap: { enabled: false },
+                    fontSize: 13,
+                    lineHeight: 21,
+                    wordWrap: "on",
+                    padding: { top: 14 },
+                    automaticLayout: true,
+                    scrollBeyondLastLine: false,
+                    renderLineHighlight: "line",
+                  }}
+                />
+              </div>
+              <div className="room-output">
+                <div className="room-output-head">
+                  <span>Execution output</span>
+                  {run && <span>{run.durationMs}ms · exit {run.exitCode}</span>}
+                </div>
+                <pre>{run ? `${run.stdout}${run.stderr ? `\n${run.stderr}` : ""}` : "Run code to see sandbox output."}</pre>
+              </div>
+            </div>
+          )}
+
+          {active === "notes" && (
+            <textarea
+              className="room-notes"
+              readOnly={!canEdit}
+              placeholder={canEdit ? "Capture assumptions, decisions, hypotheses, equations, and explanations…" : "Notes are read-only while the room is not live."}
+              value={notes}
+              onChange={(event) => {
+                setNotes(event.target.value);
+                if (canEdit) void sendEvent("NOTES_UPDATE", { content: event.target.value }).catch(() => undefined);
+              }}
+            />
+          )}
+
+          {active === "whiteboard" && (
+            <div className="room-whiteboard">
+              <svg
+                className="h-full w-full touch-none"
+                onPointerDown={startPath}
+                onPointerMove={movePath}
+                onPointerUp={endPath}
+                onPointerCancel={endPath}
+              >
+                {paths.map((path) => (
+                  <polyline
+                    key={path.id}
+                    points={path.points.map((point) => point.join(",")).join(" ")}
+                    fill="none"
+                    stroke={path.userId === user.id ? "#75aee7" : "#71c7a7"}
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                ))}
+              </svg>
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPaths([]);
+                    void sendEvent("WHITEBOARD", { clear: true });
+                  }}
+                  className="room-action absolute right-3 top-3"
+                >
+                  Clear board
+                </button>
+              )}
+            </div>
+          )}
+        </main>
+
+        <aside className="room-side">
+          <div className="room-side-section">
+            <div className="room-side-heading">
+              <span className="flex items-center gap-1.5"><Camera size={12} /> Live media</span>
+              <button
+                type="button"
+                disabled={!live}
+                onClick={() => void media.startCamera()}
+                className="normal-case tracking-normal text-[9px]"
+                style={{ color: "var(--room-accent)" }}
+              >
+                Enable
+              </button>
+            </div>
+            <div className="room-video-grid">
+              <video ref={media.localVideo} autoPlay muted playsInline />
+              {Object.entries(media.remoteStreams).slice(0, 3).map(([id, stream]) => (
+                <RemoteVideo key={id} stream={stream} />
+              ))}
+            </div>
+          </div>
+
+          <div className="room-side-section">
+            <div className="room-side-heading">
+              <span className="flex items-center gap-1.5"><Users size={12} /> Participants</span>
+              <span>{room.participants.length}</span>
+            </div>
+            <div className="room-presence-list">
+              {room.participants.map((participant) => (
+                <div key={participant.user.id} className="room-presence-person">
+                  <i className={presence[participant.user.id]?.online || participant.user.id === user.id ? "online" : ""} />
+                  {participant.user.name.split(" ")[0]}
+                  <span className="text-[8px] opacity-50">{participant.role}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="room-chat-list">
+            {chat.length ? chat.map((item) => (
+              <div key={item.id} className="room-chat-message">
+                <div className="room-chat-meta">
+                  <strong>{item.name}</strong>
+                  <time>{new Date(item.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
+                </div>
+                <p>{item.text}</p>
+              </div>
+            )) : (
+              <div className="pt-4 text-center text-[10px]" style={{ color: "var(--room-muted)" }}>
+                Chat messages from this session appear here.
+              </div>
+            )}
+          </div>
+
+          <div className="room-composer">
+            {socketError && <div className="room-alert mb-2 !border !text-[9px]">{socketError}</div>}
+            <form onSubmit={sendChat}>
+              <input
+                disabled={!live || !socketReady}
+                placeholder={live ? (socketReady ? "Message the room" : "Connecting…") : "Room is not live"}
+                value={message}
+                onChange={(event) => setMessage(event.target.value)}
+              />
+              <button type="submit" disabled={!live || !socketReady || !message.trim()} aria-label="Send message">
+                <Send size={13} />
+              </button>
+            </form>
+          </div>
+        </aside>
+      </div>
     </div>
-  </div>;
+  );
 }
 
 function RemoteVideo({ stream }: { stream: MediaStream }) {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => { if (ref.current) ref.current.srcObject = stream; }, [stream]);
-  return <video ref={ref} autoPlay playsInline className="aspect-video rounded-lg bg-black object-cover"/>;
+  return <video ref={ref} autoPlay playsInline />;
 }

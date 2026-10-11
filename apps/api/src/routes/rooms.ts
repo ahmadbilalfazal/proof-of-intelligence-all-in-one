@@ -181,8 +181,16 @@ roomsRouter.post("/:id/end", requireAuth, async (req, res) => {
 roomsRouter.get("/:id/replay", requireAuth, async (req, res) => {
   const participant = await prisma.roomParticipant.findUnique({ where: { roomId_userId: { roomId: String(req.params.id), userId: req.auth!.id } } });
   if (!participant && !["RECRUITER", "COMPANY_ADMIN", "MODERATOR", "ADMIN"].includes(req.auth!.role)) return res.status(403).json({ error: { code: "FORBIDDEN", message: "You cannot view this room replay" }, requestId: req.requestId });
-  const events = await prisma.roomEvent.findMany({ where: { roomId: String(req.params.id) }, orderBy: { sequence: "asc" }, take: 10000 });
-  res.json({ data: events.map((event) => ({ ...event, sequence: event.sequence.toString() })), requestId: req.requestId });
+  const events = await prisma.roomEvent.findMany({
+    where: { roomId: String(req.params.id) },
+    orderBy: { sequence: "asc" },
+    take: 10000,
+    include: { user: { select: { id: true, name: true, avatarUrl: true } } },
+  });
+  res.json({
+    data: events.map((event) => ({ ...event, sequence: event.sequence.toString() })),
+    requestId: req.requestId,
+  });
 });
 
 roomsRouter.post("/:id/consent", requireAuth, async (req, res) => {

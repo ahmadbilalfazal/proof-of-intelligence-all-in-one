@@ -7,37 +7,53 @@ import { api } from "@/lib/api";
 import { Badge, Empty, PageHeader } from "@/components/ui";
 
 export default function Challenges() {
-  const { data = [] } = useQuery({ queryKey: ["challenges"], queryFn: () => api.get<any[]>("/api/challenges") });
+  const { data = [] } = useQuery({
+    queryKey: ["challenges"],
+    queryFn: () => api.get<any[]>("/api/challenges"),
+  });
 
   return (
     <>
       <PageHeader
         title="Challenges"
-        description="Structured prompts for live technical, research, strategy, and reasoning sessions."
+        description="Structured prompts you can use to start a live room and create comparable work evidence."
       />
+
       {data.length ? (
-        <div className="section-card">
-          {data.map((challenge) => (
-            <article key={challenge.id} className="grid gap-5 border-b p-5 last:border-b-0 md:grid-cols-[1fr_180px]" style={{ borderColor: "var(--line)" }}>
-              <div>
+        <section className="section-card">
+          <div className="hidden grid-cols-[1fr_160px_150px] gap-4 border-b px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[.06em] subtle-text md:grid" style={{ borderColor: "var(--line)" }}>
+            <span>Challenge</span><span>Category</span><span>Closes</span>
+          </div>
+          {data.map((challenge: any) => (
+            <article
+              key={challenge.id}
+              className="grid gap-4 border-b p-4 last:border-b-0 md:grid-cols-[1fr_160px_150px] md:items-center"
+              style={{ borderColor: "var(--line)" }}
+            >
+              <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge>{challenge.category}</Badge>
+                  <h2 className="text-sm font-semibold">{challenge.title}</h2>
                   <Badge>{challenge.difficulty}</Badge>
-                  {challenge.sponsoredBy && <span className="text-xs subtle-text">Sponsored by {challenge.sponsoredBy}</span>}
                 </div>
-                <h2 className="mt-3 text-base font-semibold">{challenge.title}</h2>
-                <p className="mt-2 max-w-3xl text-sm leading-6 subtle-text">{challenge.description}</p>
+                <p className="mt-1.5 line-clamp-2 max-w-2xl text-xs leading-5 subtle-text">{challenge.description}</p>
+                <Link
+                  href={`/rooms?challenge=${challenge.id}`}
+                  className="mt-3 inline-flex items-center gap-1 text-xs link-blue"
+                >
+                  Start a room <ArrowRight size={12} />
+                </Link>
               </div>
-              <div className="flex flex-col items-start justify-between gap-4 md:items-end">
-                <div className="flex items-center gap-2 text-xs subtle-text">
-                  <CalendarDays size={14} />
-                  Ends {new Date(challenge.endsAt).toLocaleDateString()}
-                </div>
-                <Link href={`/rooms?challenge=${challenge.id}`} className="inline-flex items-center gap-1 text-sm link-blue">Open in a room <ArrowRight size={14} /></Link>
+              <div className="text-xs">
+                <div className="font-medium">{challenge.category}</div>
+                {challenge.sponsoredBy && <div className="mt-1 text-[10px] subtle-text">by {challenge.sponsoredBy}</div>}
+              </div>
+              <div className="flex items-center gap-2 text-xs subtle-text">
+                <CalendarDays size={14} />
+                {new Date(challenge.endsAt).toLocaleDateString()}
               </div>
             </article>
           ))}
-        </div>
+        </section>
       ) : (
         <Empty title="No active challenges" description="New challenges will appear here when participation opens." />
       )}

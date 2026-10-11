@@ -42,44 +42,77 @@ export function LoginForm() {
         <Logo />
         <ThemeToggle compact />
       </header>
+
       <section className="auth-card">
         <div className="auth-heading">
-          <h1>Welcome back</h1>
-          <p>Sign in to your Proof account.</p>
+          <h1>Sign in</h1>
+          <p>Continue to your professional profile, rooms, network, and messages.</p>
         </div>
 
         <div className="oauth-grid">
-          <a href="/api/auth/oauth/google" className="oauth-button">G <span>Continue with Google</span></a>
-          <a href="/api/auth/oauth/github" className="oauth-button"><Github size={18} /> <span>Continue with GitHub</span></a>
+          <a href="/api/auth/oauth/google" className="oauth-button">
+            <span className="font-bold">G</span> Continue with Google
+          </a>
+          <a href="/api/auth/oauth/github" className="oauth-button">
+            <Github size={17} /> Continue with GitHub
+          </a>
         </div>
 
-        <div className="auth-divider"><span>or</span></div>
+        <div className="auth-divider"><span>or use email</span></div>
 
         <form onSubmit={submit} className="auth-form">
           <div>
             <label className="label">Email</label>
-            <input className="input" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input
+              className="input"
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
           </div>
+
           <div>
-            <div className="label-row">
-              <label className="label">Password</label>
-            </div>
-            <input className="input" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <label className="label">Password</label>
+            <input
+              className="input"
+              type="password"
+              required
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
           </div>
+
           <div>
-            <label className="label">Two-factor code <span className="label-optional">optional</span></label>
-            <input className="input" inputMode="numeric" maxLength={6} placeholder="000000" value={totpCode} onChange={(e) => setTotp(e.target.value.replace(/\D/g, ""))} />
+            <label className="label">
+              Two-factor code <span className="label-optional">if enabled</span>
+            </label>
+            <input
+              className="input"
+              inputMode="numeric"
+              maxLength={6}
+              placeholder="000000"
+              value={totpCode}
+              onChange={(event) => setTotp(event.target.value.replace(/\D/g, ""))}
+            />
           </div>
+
           {error && <div className="form-error">{error}</div>}
+
           <button disabled={busy} className="btn-primary auth-submit">
-            {busy && <Loader2 className="animate-spin" size={16} />}
+            {busy && <Loader2 className="animate-spin" size={15} />}
             Sign in
           </button>
         </form>
 
-        <p className="auth-switch">New to Proof? <Link href="/register">Create an account</Link></p>
+        <p className="auth-switch">
+          New to Proof? <Link href="/register">Create a profile</Link>
+        </p>
       </section>
-      <footer className="auth-footer">Professional identity built around demonstrated work.</footer>
+
+      <footer className="auth-footer">Proof · Professional identity backed by work</footer>
     </main>
   );
 }

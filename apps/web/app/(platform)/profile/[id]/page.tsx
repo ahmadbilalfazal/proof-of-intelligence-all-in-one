@@ -1,20 +1,92 @@
 "use client";
 
-import { useState } from "react";
+import { FormEvent, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
-import { Github, Globe, Linkedin, MessageSquare, ShieldCheck } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Check,
+  Github,
+  Globe,
+  Linkedin,
+  MessageSquare,
+  Pencil,
+  ShieldCheck,
+  UserMinus,
+  UserPlus,
+  X,
+} from "lucide-react";
 import { api } from "@/lib/api";
-import { Avatar, Badge, Metric } from "@/components/ui";
+import { Avatar, Badge, Metric, SectionHeader } from "@/components/ui";
 import { useAuth } from "@/components/auth-provider";
+
+type EditProfile = {
+  name: string;
+  headline: string;
+  biography: string;
+  country: string;
+  university: string;
+  website: string;
+  githubUrl: string;
+  linkedinUrl: string;
+};
 
 export default function Profile() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { user: currentUser } = useAuth();
+  const qc = useQueryClient();
+  const { user: currentUser, refresh } = useAuth();
   const [openingConversation, setOpeningConversation] = useState(false);
   const [messageError, setMessageError] = useState("");
-  const { data: user } = useQuery({ queryKey: ["profile", id], queryFn: () => api.get<any>(`/api/users/${id}`) });
+  const [editing, setEditing] = useState<EditProfile | null>(null);
+  const [editError, setEditError] = useState("");
+
+  const { data: user } = useQuery({
+    queryKey: ["profile", id],
+    queryFn: () => api.get<any>(`/api/users/${id}`),
+  });
+
+  const { data: relationship } = useQuery({
+    queryKey: ["relationship", id],
+    queryFn: () => api.get<{ following: boolean }>(`/api/users/${id}/relationship`),
+    enabled: Boolean(currentUser && currentUser.id !== id),
+  });
+
+  const follow = useMutation({
+    mutationFn: () =>
+      relationship?.following
+        ? api.delete(`/api/users/${id}/follow`)
+        : api.post(`/api/users/${id}/follow`),
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["relationship", id] }),
+        qc.invalidateQueries({ queryKey: ["profile", id] }),
+      ]);
+    },
+  });
+
+  const saveProfile = useMutation({
+    mutationFn: (value: EditProfile) =>
+      api.patch("/api/users/me", {
+        name: value.name,
+        headline: value.headline || null,
+        biography: value.biography || null,
+        country: value.country || null,
+        university: value.university || null,
+        website: value.website || null,
+        githubUrl: value.githubUrl || null,
+        linkedinUrl: value.linkedinUrl || null,
+      }),
+    onSuccess: async () => {
+      setEditing(null);
+      setEditError("");
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["profile", id] }),
+        qc.invalidateQueries({ queryKey: ["me"] }),
+        refresh(),
+      ]);
+    },
+    onError: (error) => setEditError(error instanceof Error ? error.message : "Profile could not be saved"),
+  });
 
   async function messageMember() {
     if (!currentUser || currentUser.id === id || openingConversation) return;
@@ -29,97 +101,263 @@ export default function Profile() {
     }
   }
 
+  function beginEdit() {
+    if (!user) return;
+    setEditing({
+      name: user.name ?? "",
+      headline: user.headline ?? "",
+      biography: user.biography ?? "",
+      country: user.country ?? "",
+      university: user.university ?? "",
+      website: user.website ?? "",
+      githubUrl: user.githubUrl ?? "",
+      linkedinUrl: user.linkedinUrl ?? "",
+    });
+  }
+
+  function submitEdit(event: FormEvent) {
+    event.preventDefault();
+    if (editing) saveProfile.mutate(editing);
+  }
+
   if (!user) return <div className="text-sm subtle-text">Loading profile…</div>;
+
+  const ownProfile = currentUser?.id === id;
   const latest = user.metricSnapshots?.[0];
 
   return (
     <>
-      <section className="section-card overflow-hidden">
-        <div className="h-28 bg-[linear-gradient(120deg,#dfeaf5,#eef3f7)] dark:bg-none" />
+      <section className="section-card">
+        <div className="h-28 bg-[#dbe3eb]" />
         <div className="px-5 pb-5 sm:px-7">
-          <div className="-mt-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="-mt-12 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div className="flex min-w-0 items-end gap-4">
-              <div className="rounded-full border-4 border-[var(--surface)]"><Avatar name={user.name} size="lg" /></div>
+              <div className="rounded-full border-4 border-[var(--surface)] bg-[var(--surface)]">
+                <Avatar name={user.name} src={user.avatarUrl} size="xl" />
+              </div>
               <div className="min-w-0 pb-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-2xl font-bold tracking-[-0.03em]">{user.name}</h1>
-                  {user.identityVerifiedAt && <Badge><ShieldCheck size={12} /> Verified</Badge>}
+                  <h1 className="text-2xl font-bold tracking-[-0.035em]">{user.name}</h1>
+                  {user.identityVerifiedAt && <Badge><ShieldCheck size={11} /> Verified</Badge>}
                 </div>
-                <p className="mt-1 text-sm subtle-text">{user.headline ?? "Proof member"}</p>
+                <p className="mt-1 text-sm subtle-text">{user.headline || "Proof member"}</p>
               </div>
             </div>
-            {currentUser?.id !== id && (
-              <button type="button" onClick={messageMember} disabled={openingConversation} className="btn-primary">
-                <MessageSquare size={15} /> {openingConversation ? "Opening…" : "Message"}
-              </button>
-            )}
+
+            <div className="flex flex-wrap gap-2">
+              {ownProfile ? (
+                <button type="button" onClick={beginEdit} className="btn-secondary">
+                  <Pencil size={14} /> Edit profile
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => follow.mutate()}
+                    disabled={follow.isPending}
+                    className={relationship?.following ? "btn-secondary" : "btn-primary"}
+                  >
+                    {relationship?.following ? <UserMinus size={14} /> : <UserPlus size={14} />}
+                    {relationship?.following ? "Following" : "Follow"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={messageMember}
+                    disabled={openingConversation}
+                    className="btn-secondary"
+                  >
+                    <MessageSquare size={14} />
+                    {openingConversation ? "Opening…" : "Message"}
+                  </button>
+                </>
+              )}
+            </div>
           </div>
-          {messageError && <div className="form-error mt-4">{messageError}</div>}
-          <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm subtle-text">
+
+          <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs subtle-text">
             {user.country && <span>{user.country}</span>}
             {user.university && <span>{user.university}</span>}
             <span>{user._count.followers} followers</span>
             <span>{user._count.following} following</span>
           </div>
+          {messageError && <div className="form-error mt-4">{messageError}</div>}
         </div>
       </section>
 
-      <div className="mt-5 content-grid">
-        <div className="space-y-5">
-          <section className="section-card p-5">
-            <h2 className="text-base font-semibold">About</h2>
-            <p className="mt-3 whitespace-pre-wrap text-sm leading-7 subtle-text">{user.biography ?? "This member has not added a biography yet."}</p>
-            <div className="mt-4 flex gap-4 subtle-text">
-              {user.website && <a href={user.website} target="_blank" rel="noreferrer" aria-label="Website"><Globe size={18} /></a>}
-              {user.githubUrl && <a href={user.githubUrl} target="_blank" rel="noreferrer" aria-label="GitHub"><Github size={18} /></a>}
-              {user.linkedinUrl && <a href={user.linkedinUrl} target="_blank" rel="noreferrer" aria-label="LinkedIn"><Linkedin size={18} /></a>}
+      {editing && (
+        <section className="section-card mt-4">
+          <div className="section-card-header">
+            <div>
+              <h2>Edit profile</h2>
+              <p>Update the public information people see on Proof.</p>
+            </div>
+            <button type="button" className="btn-quiet !min-h-8 !px-2" onClick={() => setEditing(null)}>
+              <X size={15} />
+            </button>
+          </div>
+          <form onSubmit={submitEdit} className="p-4">
+            <div className="grid gap-4 md:grid-cols-2">
+              <div>
+                <label className="label">Name</label>
+                <input className="input" required value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
+              </div>
+              <div>
+                <label className="label">Headline</label>
+                <input className="input" value={editing.headline} onChange={(e) => setEditing({ ...editing, headline: e.target.value })} />
+              </div>
+              <div>
+                <label className="label">Country</label>
+                <input className="input" value={editing.country} onChange={(e) => setEditing({ ...editing, country: e.target.value })} />
+              </div>
+              <div>
+                <label className="label">University</label>
+                <input className="input" value={editing.university} onChange={(e) => setEditing({ ...editing, university: e.target.value })} />
+              </div>
+              <div className="md:col-span-2">
+                <label className="label">About</label>
+                <textarea className="input min-h-28 resize-y" value={editing.biography} onChange={(e) => setEditing({ ...editing, biography: e.target.value })} />
+              </div>
+              <div>
+                <label className="label">Website</label>
+                <input className="input" value={editing.website} onChange={(e) => setEditing({ ...editing, website: e.target.value })} placeholder="https://" />
+              </div>
+              <div>
+                <label className="label">GitHub</label>
+                <input className="input" value={editing.githubUrl} onChange={(e) => setEditing({ ...editing, githubUrl: e.target.value })} placeholder="https://github.com/…" />
+              </div>
+              <div>
+                <label className="label">LinkedIn</label>
+                <input className="input" value={editing.linkedinUrl} onChange={(e) => setEditing({ ...editing, linkedinUrl: e.target.value })} placeholder="https://linkedin.com/in/…" />
+              </div>
+            </div>
+            {editError && <div className="form-error mt-4">{editError}</div>}
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" className="btn-secondary" onClick={() => setEditing(null)}>Cancel</button>
+              <button disabled={saveProfile.isPending} className="btn-primary">
+                <Check size={14} /> {saveProfile.isPending ? "Saving…" : "Save profile"}
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
+
+      <div className="mt-4 two-column-main">
+        <main className="space-y-4">
+          <section className="section-card">
+            <SectionHeader title="About" />
+            <div className="p-4">
+              <p className="whitespace-pre-wrap text-sm leading-7 subtle-text">
+                {user.biography || "This member has not added an about section yet."}
+              </p>
+              <div className="mt-4 flex gap-4 subtle-text">
+                {user.website && <a href={user.website} target="_blank" rel="noreferrer" aria-label="Website"><Globe size={17} /></a>}
+                {user.githubUrl && <a href={user.githubUrl} target="_blank" rel="noreferrer" aria-label="GitHub"><Github size={17} /></a>}
+                {user.linkedinUrl && <a href={user.linkedinUrl} target="_blank" rel="noreferrer" aria-label="LinkedIn"><Linkedin size={17} /></a>}
+              </div>
             </div>
           </section>
 
+          {(user.experiences?.length > 0 || user.educations?.length > 0) && (
+            <section className="section-card">
+              <SectionHeader title="Background" />
+              {user.experiences?.map((item: any) => (
+                <div key={item.id} className="border-b p-4 last:border-b-0" style={{ borderColor: "var(--line)" }}>
+                  <div className="text-sm font-semibold">{item.title}</div>
+                  <div className="mt-1 text-xs subtle-text">{item.company}</div>
+                  {item.description && <p className="mt-2 text-xs leading-5 subtle-text">{item.description}</p>}
+                </div>
+              ))}
+              {user.educations?.map((item: any) => (
+                <div key={item.id} className="border-b p-4 last:border-b-0" style={{ borderColor: "var(--line)" }}>
+                  <div className="text-sm font-semibold">{item.institution}</div>
+                  <div className="mt-1 text-xs subtle-text">{[item.degree, item.field].filter(Boolean).join(" · ")}</div>
+                </div>
+              ))}
+            </section>
+          )}
+
+          {user.projects?.length > 0 && (
+            <section className="section-card">
+              <SectionHeader title="Projects" />
+              {user.projects.map((project: any) => (
+                <div key={project.id} className="border-b p-4 last:border-b-0" style={{ borderColor: "var(--line)" }}>
+                  <div className="text-sm font-semibold">{project.name}</div>
+                  {project.description && <p className="mt-1.5 text-xs leading-5 subtle-text">{project.description}</p>}
+                  {project.url && <a className="mt-2 inline-block text-xs link-blue" href={project.url} target="_blank" rel="noreferrer">View project</a>}
+                </div>
+              ))}
+            </section>
+          )}
+
           <section className="section-card">
-            <div className="section-card-header"><h2>Performance</h2><strong className="text-xl">{Number(user.globalScore).toFixed(1)}</strong></div>
-            {latest ? (
-              <div className="grid gap-x-8 gap-y-5 p-5 sm:grid-cols-2">
+            <SectionHeader title="Session reports" description="Completed work with an attached performance analysis." />
+            {user.reports?.length ? (
+              user.reports.map((report: any) => (
+                <div key={report.id} className="border-b p-4 last:border-b-0" style={{ borderColor: "var(--line)" }}>
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <div className="text-sm font-semibold">{report.room.title}</div>
+                      <p className="mt-1.5 text-xs leading-5 subtle-text">{report.summary}</p>
+                    </div>
+                    <span className="text-[10px] subtle-text">
+                      {report.room.endedAt ? new Date(report.room.endedAt).toLocaleDateString() : ""}
+                    </span>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div className="p-4 text-xs subtle-text">No completed reports yet.</div>
+            )}
+          </section>
+        </main>
+
+        <aside className="space-y-4">
+          <section className="section-card">
+            <div className="p-4">
+              <div className="text-[10px] font-semibold uppercase tracking-[.07em] subtle-text">Proof score</div>
+              <div className="mt-1 text-4xl font-bold tracking-[-0.05em]">{Number(user.globalScore ?? 0).toFixed(1)}</div>
+              <div className="mt-1 text-[10px] subtle-text">Longitudinal average across analyzed rooms</div>
+            </div>
+            {latest && (
+              <div className="space-y-4 border-t p-4" style={{ borderColor: "var(--line)" }}>
                 {[
                   ["Problem solving", latest.problemSolving],
                   ["Logical thinking", latest.logicalThinking],
-                  ["Creativity", latest.creativity],
-                  ["Leadership", latest.leadership],
                   ["Communication", latest.communication],
                   ["Adaptability", latest.adaptability],
                   ["Accuracy", latest.accuracy],
                   ["Pressure handling", latest.pressureHandling],
-                ].map(([label, value]) => <Metric key={String(label)} label={String(label)} value={Number(value)} />)}
+                ].map(([label, value]) => (
+                  <Metric key={String(label)} label={String(label)} value={Number(value)} />
+                ))}
               </div>
-            ) : <div className="p-5 text-sm subtle-text">No analyzed sessions yet.</div>}
+            )}
           </section>
 
-          <section className="section-card">
-            <div className="section-card-header"><h2>Session reports</h2></div>
-            {user.reports?.length ? user.reports.map((report: any) => (
-              <div key={report.id} className="border-b p-5 last:border-b-0" style={{ borderColor: "var(--line)" }}>
-                <div className="text-sm font-semibold">{report.room.title}</div>
-                <p className="mt-2 text-sm leading-6 subtle-text">{report.summary}</p>
-              </div>
-            )) : <div className="p-5 text-sm subtle-text">No completed reports yet.</div>}
+          <section className="section-card p-4">
+            <div className="text-xs font-semibold">Skills</div>
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {user.skills?.length ? (
+                user.skills.map((skill: any) => <Badge key={skill.skillId}>{skill.skill.name} · L{skill.level}</Badge>)
+              ) : (
+                <span className="text-xs subtle-text">No skills added yet.</span>
+              )}
+            </div>
           </section>
-        </div>
 
-        <aside className="space-y-5">
-          <section className="section-card p-5">
-            <h2 className="text-sm font-semibold">Skills</h2>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {user.skills.map((skill: any) => <Badge key={skill.skillId}>{skill.skill.name} · L{skill.level}</Badge>)}
-            </div>
-          </section>
-          <section className="section-card p-5">
-            <h2 className="text-sm font-semibold">Profile overview</h2>
-            <div className="mt-4 space-y-3 text-sm">
-              <div className="flex justify-between"><span className="subtle-text">Proof score</span><strong>{Number(user.globalScore).toFixed(1)}</strong></div>
-              <div className="flex justify-between"><span className="subtle-text">Reports</span><strong>{user.reports?.length ?? 0}</strong></div>
-              <div className="flex justify-between"><span className="subtle-text">Followers</span><strong>{user._count.followers}</strong></div>
-            </div>
-          </section>
+          {user.badges?.length > 0 && (
+            <section className="section-card p-4">
+              <div className="text-xs font-semibold">Badges</div>
+              <div className="mt-3 space-y-2">
+                {user.badges.map((item: any) => (
+                  <div key={item.badgeId} className="text-xs">
+                    <div className="font-medium">{item.badge.name}</div>
+                    <div className="mt-0.5 text-[10px] subtle-text">{item.badge.description}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
         </aside>
       </div>
     </>

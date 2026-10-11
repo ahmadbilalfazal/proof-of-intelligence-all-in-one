@@ -67,7 +67,6 @@ ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1
 COPY --from=build /app/apps/web/.next/standalone ./
 COPY --from=build /app/apps/web/.next/static ./apps/web/.next/static
-COPY --from=build /app/apps/web/public ./apps/web/public
 RUN test -f /app/apps/web/server.js \
     && test -f /app/node_modules/next/package.json \
     && node -e "require.resolve('next'); require.resolve('next/dist/server/lib/start-server')"

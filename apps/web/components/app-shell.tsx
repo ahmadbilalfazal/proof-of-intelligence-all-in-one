@@ -1,37 +1,62 @@
 "use client";
 
 import Link from "next/link";
+import { FormEvent, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  BarChart3,
+  Bell,
   BriefcaseBusiness,
+  ChevronDown,
   Compass,
   Home,
   LogOut,
   MessageSquare,
+  Plus,
+  Search,
   Shield,
   Users,
   Video,
 } from "lucide-react";
 import { Logo } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
+import { Avatar } from "./ui";
 import { useAuth } from "./auth-provider";
+import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
 
 const primaryNav = [
   { href: "/dashboard", label: "Home", icon: Home },
+  { href: "/feed", label: "Network", icon: Users },
   { href: "/rooms", label: "Rooms", icon: Video },
   { href: "/challenges", label: "Challenges", icon: Compass },
-  { href: "/rankings", label: "People", icon: BarChart3 },
-  { href: "/feed", label: "Network", icon: Users },
   { href: "/messages", label: "Messages", icon: MessageSquare },
 ];
+
+type Notification = {
+  id: string;
+  title: string;
+  body: string;
+  link: string | null;
+  readAt: string | null;
+  createdAt: string;
+};
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { user, loading, logout } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const [search, setSearch] = useState("");
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+
+  const { data: notifications = [] } = useQuery({
+    queryKey: ["notifications"],
+    queryFn: () => api.get<Notification[]>("/api/users/me/notifications"),
+    enabled: Boolean(user),
+    refetchInterval: 30_000,
+  });
 
   useEffect(() => {
     if (!loading && !user) router.replace("/login");
@@ -41,7 +66,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return (
       <div className="app-loading">
         <Logo />
-        <span>Loading your workspace…</span>
+        <span>Opening Proof…</span>
       </div>
     );
   }
@@ -50,47 +75,159 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const nav = companyAccess
     ? [...primaryNav, { href: "/company", label: "Talent", icon: BriefcaseBusiness }]
     : primaryNav;
-
+  const unread = notifications.filter((item) => !item.readAt).length;
   const active = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+
+  function submitSearch(event: FormEvent) {
+    event.preventDefault();
+    const value = search.trim();
+    router.push(value ? `/rankings?q=${encodeURIComponent(value)}` : "/rankings");
+  }
+
+  async function markNotificationsRead() {
+    await api.post("/api/users/me/notifications/read").catch(() => undefined);
+    await queryClient.invalidateQueries({ queryKey: ["notifications"] });
+  }
 
   return (
     <div className="app-frame">
-      <header className="topbar">
-        <div className="topbar-inner">
-          <div className="topbar-brand"><Logo /></div>
+      <header className="app-topbar">
+        <div className="app-topbar-inner">
+          <div className="app-brand-zone">
+            <Logo />
+            <form className="global-search" onSubmit={submitSearch}>
+              <Search size={16} aria-hidden="true" />
+              <input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search people, skills, or schools"
+                aria-label="Search people"
+              />
+            </form>
+          </div>
 
-          <nav className="desktop-nav" aria-label="Primary navigation">
+          <nav className="app-primary-nav" aria-label="Primary navigation">
             {nav.map((item) => (
-              <Link key={item.href} href={item.href} className={cn("nav-item", active(item.href) && "nav-item-active")}>
-                <item.icon size={18} strokeWidth={1.9} />
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn("app-nav-link", active(item.href) && "app-nav-link-active")}
+              >
+                <item.icon size={18} strokeWidth={1.8} />
                 <span>{item.label}</span>
               </Link>
             ))}
             {user.role === "ADMIN" && (
-              <Link href="/admin" className={cn("nav-item", active("/admin") && "nav-item-active")}>
-                <Shield size={18} strokeWidth={1.9} />
+              <Link
+                href="/admin"
+                className={cn("app-nav-link", active("/admin") && "app-nav-link-active")}
+              >
+                <Shield size={18} strokeWidth={1.8} />
                 <span>Admin</span>
               </Link>
             )}
           </nav>
 
-          <div className="topbar-actions">
-            <ThemeToggle compact />
-            <Link href={`/profile/${user.id}`} className="account-button" aria-label="Open your profile">
-              <span className="account-avatar">{user.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</span>
-              <span className="account-name">{user.name.split(" ")[0]}</span>
+          <div className="app-user-zone">
+            <Link href="/rooms" className="new-room-button">
+              <Plus size={16} />
+              <span>New room</span>
             </Link>
-            <button
-              type="button"
-              className="icon-button signout-button"
-              aria-label="Sign out"
-              onClick={async () => {
-                await logout();
-                router.push("/");
-              }}
-            >
-              <LogOut size={17} />
-            </button>
+
+            <div className="header-menu-wrap">
+              <button
+                type="button"
+                className="header-icon-button"
+                aria-label="Notifications"
+                onClick={() => {
+                  setNotificationsOpen((value) => !value);
+                  setAccountOpen(false);
+                }}
+              >
+                <Bell size={19} />
+                {unread > 0 && <span className="notification-count">{Math.min(unread, 9)}</span>}
+              </button>
+              {notificationsOpen && (
+                <div className="header-popover notification-popover">
+                  <div className="popover-heading">
+                    <strong>Notifications</strong>
+                    {unread > 0 && (
+                      <button type="button" onClick={() => void markNotificationsRead()}>
+                        Mark all read
+                      </button>
+                    )}
+                  </div>
+                  <div className="notification-list">
+                    {notifications.slice(0, 7).map((item) => (
+                      <Link
+                        key={item.id}
+                        href={item.link || "/dashboard"}
+                        className={cn("notification-item", !item.readAt && "notification-item-unread")}
+                        onClick={() => setNotificationsOpen(false)}
+                      >
+                        <span className="notification-dot" />
+                        <span>
+                          <strong>{item.title}</strong>
+                          <small>{item.body}</small>
+                          <time>{new Date(item.createdAt).toLocaleDateString()}</time>
+                        </span>
+                      </Link>
+                    ))}
+                    {!notifications.length && (
+                      <div className="popover-empty">You’re all caught up.</div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="header-menu-wrap">
+              <button
+                type="button"
+                className="account-trigger"
+                onClick={() => {
+                  setAccountOpen((value) => !value);
+                  setNotificationsOpen(false);
+                }}
+              >
+                <Avatar name={user.name} src={user.avatarUrl} size="sm" />
+                <ChevronDown size={14} />
+              </button>
+              {accountOpen && (
+                <div className="header-popover account-popover">
+                  <Link
+                    href={`/profile/${user.id}`}
+                    className="account-summary"
+                    onClick={() => setAccountOpen(false)}
+                  >
+                    <Avatar name={user.name} src={user.avatarUrl} size="md" />
+                    <span>
+                      <strong>{user.name}</strong>
+                      <small>{user.email}</small>
+                    </span>
+                  </Link>
+                  <div className="popover-divider" />
+                  <Link href={`/profile/${user.id}`} className="popover-row" onClick={() => setAccountOpen(false)}>
+                    View profile
+                  </Link>
+                  <div className="popover-row-static">
+                    <ThemeToggle />
+                  </div>
+                  <div className="popover-divider" />
+                  <button
+                    type="button"
+                    className="popover-row popover-button"
+                    onClick={async () => {
+                      await logout();
+                      router.push("/");
+                    }}
+                  >
+                    <LogOut size={16} />
+                    Sign out
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </header>
@@ -100,9 +237,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </main>
 
       <nav className="mobile-nav" aria-label="Mobile navigation">
-        {nav.slice(0, 5).map((item) => (
-          <Link key={item.href} href={item.href} className={cn("mobile-nav-item", active(item.href) && "mobile-nav-item-active")}>
-            <item.icon size={20} strokeWidth={1.9} />
+        {primaryNav.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className={cn("mobile-nav-item", active(item.href) && "mobile-nav-item-active")}
+          >
+            <item.icon size={20} strokeWidth={1.8} />
             <span>{item.label}</span>
           </Link>
         ))}

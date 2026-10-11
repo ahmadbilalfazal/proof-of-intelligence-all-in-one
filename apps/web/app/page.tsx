@@ -1,7 +1,8 @@
 import Link from "next/link";
 import {
   ArrowRight,
-  CheckCircle2,
+  BriefcaseBusiness,
+  Check,
   MessageSquareText,
   Search,
   ShieldCheck,
@@ -14,18 +15,18 @@ import { ThemeToggle } from "@/components/theme-toggle";
 const capabilities = [
   {
     icon: Video,
-    title: "Work live",
-    text: "Code, explain, sketch, review, and collaborate in shared rooms built for real work.",
+    title: "Work in rooms",
+    text: "Code, explain, sketch, review, and solve problems with other people in one shared workspace.",
   },
   {
     icon: ShieldCheck,
-    title: "Build a verified record",
-    text: "Completed sessions become evidence you can revisit, learn from, and carry with your profile.",
+    title: "Keep the evidence",
+    text: "Sessions become a durable record of the work, decisions, communication, and outcomes behind your profile.",
   },
   {
-    icon: Search,
-    title: "Get discovered for how you work",
-    text: "Teams can find people through demonstrated skills and performance, not only profile keywords.",
+    icon: BriefcaseBusiness,
+    title: "Use it professionally",
+    text: "Teams can discover people through demonstrated skills and performance history instead of profile claims alone.",
   },
 ];
 
@@ -37,91 +38,112 @@ export default function Landing() {
           <Logo />
           <nav className="marketing-links" aria-label="Marketing navigation">
             <a href="#product">Product</a>
-            <a href="#professionals">For professionals</a>
-            <a href="#teams">For teams</a>
+            <a href="#professionals">Professionals</a>
+            <a href="#teams">Teams</a>
           </nav>
           <div className="marketing-actions">
             <ThemeToggle compact />
             <Link href="/login" className="btn-secondary">Sign in</Link>
-            <Link href="/register" className="btn-primary">Join Proof</Link>
+            <Link href="/register" className="btn-primary">Create profile</Link>
           </div>
         </div>
       </header>
 
       <section className="hero-section">
         <div className="hero-copy">
-          <div className="hero-kicker">A professional network built around real work</div>
-          <h1>Your work should speak before your résumé does.</h1>
+          <div className="hero-kicker">Professional identity, backed by work</div>
+          <h1>Build a reputation people can actually inspect.</h1>
           <p>
-            Proof gives people a place to work together, build a visible track record, and be discovered
-            through evidence of how they solve problems, communicate, and improve over time.
+            Proof is a professional network where live collaboration, completed work, and performance history
+            become part of your profile—not just the claims you type into it.
           </p>
           <div className="hero-actions">
-            <Link href="/register" className="btn-primary btn-large">Create your profile <ArrowRight size={18} /></Link>
+            <Link href="/register" className="btn-primary btn-large">
+              Create your profile <ArrowRight size={17} />
+            </Link>
             <Link href="/login" className="btn-secondary btn-large">Sign in</Link>
           </div>
           <div className="hero-trust">
-            <span><CheckCircle2 size={16} /> Live collaboration</span>
-            <span><CheckCircle2 size={16} /> Replayable evidence</span>
-            <span><CheckCircle2 size={16} /> Professional profiles</span>
+            <span><Check size={14} /> Live collaboration</span>
+            <span><Check size={14} /> Replayable work history</span>
+            <span><Check size={14} /> Professional discovery</span>
           </div>
         </div>
 
-        <div className="product-preview" aria-label="Proof product preview">
-          <div className="preview-topbar">
-            <span className="preview-logo">P</span>
-            <div className="preview-search">Search people and skills</div>
-            <span className="preview-avatar">MC</span>
-          </div>
-          <div className="preview-layout">
-            <aside className="preview-profile">
-              <span className="preview-profile-avatar">MC</span>
-              <h3>Maya Chen</h3>
-              <p>AI systems engineer</p>
-              <div className="preview-score"><strong>94.2</strong><span>Proof score</span></div>
-              <div className="preview-mini-row"><span>12 sessions</span><span>Verified</span></div>
+        <div className="product-window" aria-label="Proof application preview">
+          <div className="product-window-bar"><i /><i /><i /></div>
+          <div className="product-window-body">
+            <aside className="preview-side">
+              <div className="preview-nav-line" />
+              <div className="preview-nav-line short" />
+              <div className="preview-nav-line" />
+              <div className="preview-nav-line short" />
+              <div className="preview-nav-line" />
             </aside>
-            <div className="preview-feed">
-              <div className="preview-card">
-                <div className="preview-card-head">
-                  <div><strong>Agent reliability review</strong><span>Completed today</span></div>
-                  <span className="status-dot">Analyzed</span>
+
+            <div className="preview-center">
+              <div className="preview-feed-card">
+                <div className="preview-person-head">
+                  <span className="avatar avatar-sm">MC</span>
+                  <span><strong>Maya Chen</strong><small>AI systems engineer</small></span>
                 </div>
-                <p>Maya isolated a silent-failure boundary and improved the team’s evaluation plan by asking for falsifiable predictions.</p>
-                <div className="preview-metrics">
-                  <span>Problem solving <b>96</b></span>
-                  <span>Communication <b>91</b></span>
-                  <span>Adaptability <b>94</b></span>
-                </div>
-              </div>
-              <div className="preview-card compact">
-                <div className="preview-person-row">
-                  <span className="mini-avatar">IK</span>
-                  <div><strong>Idris Khan</strong><span>Distributed systems · Pakistan</span></div>
-                  <button>View profile</button>
+                <p>
+                  Completed a reliability review with a trace of assumptions, corrections, code changes, and the
+                  final evaluation plan.
+                </p>
+                <div className="preview-signal-grid">
+                  <div>Problem solving<b>96</b></div>
+                  <div>Communication<b>91</b></div>
+                  <div>Adaptability<b>94</b></div>
                 </div>
               </div>
-              <div className="preview-card compact">
-                <div className="preview-person-row">
-                  <span className="mini-avatar">AR</span>
-                  <div><strong>Aisha Rahman</strong><span>Applied AI research · Pakistan</span></div>
-                  <button>View profile</button>
-                </div>
+              <div className="preview-feed-card">
+                <h4>Agent reliability review</h4>
+                <p>
+                  Live room · 4 participants · 48 minutes · report completed
+                </p>
+              </div>
+              <div className="preview-feed-card">
+                <h4>Recent work</h4>
+                <p>
+                  Distributed systems design, agent evaluation, debugging review, and collaborative research.
+                </p>
               </div>
             </div>
+
+            <aside className="preview-right">
+              <div className="preview-person">
+                <div className="preview-person-head">
+                  <span className="avatar avatar-sm">IK</span>
+                  <span><strong>Idris Khan</strong><small>Distributed systems</small></span>
+                </div>
+                <div className="preview-score">Proof score<b>92.8</b></div>
+              </div>
+              <div className="preview-person">
+                <div className="preview-person-head">
+                  <span className="avatar avatar-sm">AR</span>
+                  <span><strong>Aisha Rahman</strong><small>Applied AI research</small></span>
+                </div>
+                <div className="preview-score">Proof score<b>90.6</b></div>
+              </div>
+            </aside>
           </div>
         </div>
       </section>
 
       <section id="product" className="marketing-section">
         <div className="section-heading">
-          <span>How Proof works</span>
-          <h2>A network where the profile gets stronger every time you do meaningful work.</h2>
+          <span>What changes</span>
+          <h2>Your profile becomes a record of what you have actually done with other people.</h2>
+          <p>
+            Proof connects professional networking with a shared work environment. The profile is not separate
+            from the work—the work is what makes the profile useful.
+          </p>
         </div>
         <div className="capability-grid">
           {capabilities.map((item) => (
             <article key={item.title} className="capability-card">
-              <item.icon size={24} />
+              <item.icon size={22} />
               <h3>{item.title}</h3>
               <p>{item.text}</p>
             </article>
@@ -129,54 +151,39 @@ export default function Landing() {
         </div>
       </section>
 
-      <section id="professionals" className="split-section">
+      <section id="professionals" className="marketing-split">
         <div>
           <span className="section-label">For professionals</span>
-          <h2>Build a career identity that is more useful than a list of claims.</h2>
+          <h2>A career profile that gets more credible as you use the product.</h2>
           <p>
-            Your profile combines the things you choose to share with evidence created while you work:
-            sessions, reports, skill trends, projects, and the people you collaborate with.
+            Show projects, skills, education, and experience—but also show the rooms you completed, reports you
+            earned, how your performance changed, and who you worked with.
           </p>
-          <Link href="/register" className="text-link">Build your profile <ArrowRight size={16} /></Link>
+          <Link href="/register" className="mt-5 inline-flex items-center gap-1 text-sm link-blue">
+            Build your profile <ArrowRight size={14} />
+          </Link>
         </div>
         <div className="feature-list">
-          <div><Users size={20} /><span><strong>Professional network</strong><small>Follow people, share work, and stay in touch with collaborators.</small></span></div>
-          <div><Video size={20} /><span><strong>Live rooms</strong><small>Code, draw, discuss, and solve real problems together.</small></span></div>
-          <div><MessageSquareText size={20} /><span><strong>Private conversations</strong><small>Continue the relationship after the work is done.</small></span></div>
+          <div><Users size={19} /><span><strong>Professional network</strong><small>Follow people and build relationships around actual work.</small></span></div>
+          <div><Video size={19} /><span><strong>Live rooms</strong><small>Work together with code, notes, whiteboards, chat, voice, video, and screen sharing.</small></span></div>
+          <div><MessageSquareText size={19} /><span><strong>Conversations</strong><small>Continue working relationships privately after the room ends.</small></span></div>
         </div>
       </section>
 
-      <section id="teams" className="team-section">
-        <div className="section-heading">
-          <span>For teams</span>
-          <h2>Find people with evidence behind the profile.</h2>
-          <p>Search demonstrated skills, compare performance histories, and run live assessments in the same environment.</p>
-        </div>
-        <div className="team-demo">
-          <div className="team-search-row">
-            <div><Search size={17} /> System design</div>
-            <span>32 profiles</span>
-          </div>
-          {[
-            ["Idris Khan", "Distributed systems engineer", "92.8"],
-            ["Maya Chen", "AI systems engineer", "94.2"],
-            ["Kenji Sato", "Security engineer", "88.9"],
-          ].map(([name, role, score]) => (
-            <div className="candidate-row" key={name}>
-              <span className="mini-avatar">{name.split(" ").map((part) => part[0]).join("")}</span>
-              <div><strong>{name}</strong><span>{role}</span></div>
-              <div className="candidate-score"><strong>{score}</strong><span>Proof score</span></div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="final-cta">
+      <section id="teams" className="marketing-split">
         <div>
-          <h2>Make your work part of your reputation.</h2>
-          <p>Create a profile, join a room, and start building a professional record that gets better with time.</p>
+          <span className="section-label">For teams</span>
+          <h2>Search for evidence, not just keywords.</h2>
+          <p>
+            Recruiters and hiring teams can search professional profiles, compare candidates, review performance
+            history, and invite people into structured live assessments.
+          </p>
         </div>
-        <Link href="/register" className="btn-primary btn-large">Join Proof <ArrowRight size={18} /></Link>
+        <div className="feature-list">
+          <div><Search size={19} /><span><strong>Talent search</strong><small>Filter by role, skills, country, and demonstrated performance.</small></span></div>
+          <div><ShieldCheck size={19} /><span><strong>Verification</strong><small>Identity and evidence can be reviewed separately from self-reported profile fields.</small></span></div>
+          <div><BriefcaseBusiness size={19} /><span><strong>Assessments</strong><small>Run structured evaluation workflows without leaving the same product.</small></span></div>
+        </div>
       </section>
 
       <footer className="marketing-footer">

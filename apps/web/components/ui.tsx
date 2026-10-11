@@ -23,9 +23,37 @@ export function PageHeader({
   );
 }
 
-export function Stat({ label, value, detail }: { label: string; value: string | number; detail?: string }) {
+export function SectionHeader({
+  title,
+  description,
+  action,
+}: {
+  title: string;
+  description?: string;
+  action?: React.ReactNode;
+}) {
   return (
-    <div className="stat-card">
+    <div className="section-heading-row">
+      <div className="min-w-0">
+        <h2>{title}</h2>
+        {description && <p>{description}</p>}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+export function Stat({
+  label,
+  value,
+  detail,
+}: {
+  label: string;
+  value: string | number;
+  detail?: string;
+}) {
+  return (
+    <div className="stat-block">
       <div className="stat-label">{label}</div>
       <div className="stat-value">{value}</div>
       {detail && <div className="stat-detail">{detail}</div>}
@@ -57,22 +85,66 @@ export function Badge({
   className?: string;
   style?: React.CSSProperties;
 }) {
-  return <span className={cn("badge", className)} style={style}>{children}</span>;
+  return (
+    <span className={cn("badge", className)} style={style}>
+      {children}
+    </span>
+  );
 }
 
-export function Avatar({ name, size = "md" }: { name: string; size?: "sm" | "md" | "lg" }) {
-  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
-  return <span className={cn("avatar", `avatar-${size}`)} aria-hidden="true">{initials}</span>;
+export function Avatar({
+  name,
+  src,
+  size = "md",
+  className,
+}: {
+  name: string;
+  src?: string | null;
+  size?: "xs" | "sm" | "md" | "lg" | "xl";
+  className?: string;
+}) {
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+
+  return (
+    <span className={cn("avatar", `avatar-${size}`, className)} aria-label={name}>
+      {src ? <img src={src} alt="" /> : initials}
+    </span>
+  );
 }
 
-export function Empty({ title, description }: { title: string; description: string }) {
+export function Empty({
+  title,
+  description,
+  action,
+}: {
+  title: string;
+  description: string;
+  action?: React.ReactNode;
+}) {
   return (
     <div className="empty-state">
-      <div className="empty-icon" aria-hidden="true">—</div>
+      <div className="empty-rule" />
       <div>
         <div className="font-semibold">{title}</div>
         <p>{description}</p>
+        {action && <div className="mt-4">{action}</div>}
       </div>
     </div>
   );
+}
+
+export function Status({
+  children,
+  tone = "neutral",
+}: {
+  children: React.ReactNode;
+  tone?: "neutral" | "live" | "success" | "warning" | "danger";
+}) {
+  return <span className={cn("status", `status-${tone}`)}>{children}</span>;
 }

@@ -39,37 +39,69 @@ export default function Register() {
         <Logo />
         <ThemeToggle compact />
       </header>
+
       <section className="auth-card">
         <div className="auth-heading">
-          <h1>Create your Proof profile</h1>
-          <p>Start with your identity. Your work history and evidence record can grow from here.</p>
+          <h1>Create your profile</h1>
+          <p>Start with the basics. Your work history and performance record grow as you use Proof.</p>
         </div>
 
-        <form onSubmit={submit} className="auth-form">
+        <form onSubmit={submit} className="auth-form mt-6">
           <div>
             <label className="label">Full name</label>
-            <input className="input" required minLength={2} autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            <input
+              className="input"
+              required
+              minLength={2}
+              autoComplete="name"
+              value={form.name}
+              onChange={(event) => setForm({ ...form, name: event.target.value })}
+            />
           </div>
+
           <div>
             <label className="label">Email</label>
-            <input className="input" type="email" required autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+            <input
+              className="input"
+              type="email"
+              required
+              autoComplete="email"
+              value={form.email}
+              onChange={(event) => setForm({ ...form, email: event.target.value })}
+            />
           </div>
+
           <div>
             <label className="label">Password</label>
-            <input className="input" type="password" required minLength={10} autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
-            <p className="field-help">Use at least 10 characters with uppercase, lowercase, and a number.</p>
+            <input
+              className="input"
+              type="password"
+              required
+              minLength={10}
+              autoComplete="new-password"
+              value={form.password}
+              onChange={(event) => setForm({ ...form, password: event.target.value })}
+            />
+            <p className="field-help mt-1.5">At least 10 characters with uppercase, lowercase, and a number.</p>
           </div>
+
           {error && <div className="form-error">{error}</div>}
+
           <button disabled={busy} className="btn-primary auth-submit">
-            {busy && <Loader2 className="animate-spin" size={16} />}
-            Create account
+            {busy && <Loader2 className="animate-spin" size={15} />}
+            Create profile
           </button>
         </form>
 
-        <p className="terms-copy">By creating an account, you agree to use Proof as a professional identity and collaboration platform.</p>
-        <p className="auth-switch">Already have an account? <Link href="/login">Sign in</Link></p>
+        <p className="terms-copy mt-4">
+          By creating an account, you agree to use Proof as a professional identity and collaboration platform.
+        </p>
+        <p className="auth-switch">
+          Already have an account? <Link href="/login">Sign in</Link>
+        </p>
       </section>
-      <footer className="auth-footer">Your profile starts with you. Evidence is added through live work.</footer>
+
+      <footer className="auth-footer">Proof · Professional identity backed by work</footer>
     </main>
   );
 }
