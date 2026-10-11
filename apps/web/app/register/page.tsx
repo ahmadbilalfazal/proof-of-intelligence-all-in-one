@@ -16,7 +16,7 @@ export default function Register() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (user) router.replace("/dashboard");
+    if (user) router.replace(user.onboarded ? "/dashboard" : "/onboarding");
   }, [user, router]);
 
   async function submit(event: FormEvent) {
