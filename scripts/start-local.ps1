@@ -104,7 +104,7 @@ Assert-LastExitCode "Docker Compose validation"
 
 Write-Host "Building the current Proof source tree inside Docker..." -ForegroundColor Cyan
 Write-Host "JavaScript dependencies are installed inside Linux containers, not into this Windows folder." -ForegroundColor DarkGray
-docker compose --parallel 1 build --pull api worker sandbox web
+docker compose --parallel 1 build --pull minio api worker sandbox web
 Assert-LastExitCode "Docker image build"
 
 Write-Host "Starting infrastructure and application services..." -ForegroundColor Cyan
@@ -236,8 +236,8 @@ Write-Host "API health:   http://localhost:4000/health"
 Write-Host "MinIO:        http://localhost:9001"
 Write-Host "Grafana:      http://localhost:3001"
 Write-Host "Prometheus:   http://localhost:9090"
-Write-Host "Admin email:  admin@poi.local"
-Write-Host "Admin pass:   AdminPass123!"
+Write-Host "Admin email:  $adminEmail"
+Write-Host "Admin pass:   $adminPassword"
 Write-Host "Demo members: any @poi.demo account / DemoPass123!"
 Write-Host ""
 Write-Host "The command has finished successfully. Use 'docker compose logs -f' in another window only when you want live logs." -ForegroundColor DarkGray
