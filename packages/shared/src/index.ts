@@ -101,7 +101,7 @@ export const createRoomSchema = z.object({
   enabledTools: z.array(z.enum(ROOM_TOOLS)).min(1).max(5),
   capacity: z.number().int().min(2).max(200).default(12),
   allowSpectators: z.boolean().default(false),
-  challengeId: z.string().cuid().optional(),
+  challengeId: z.string().trim().min(1).max(80).optional(),
   companyId: z.string().trim().min(1).max(80).optional(),
   invitedEmails: z.array(z.string().email().transform((value) => value.toLowerCase())).min(1).max(50)
 }).superRefine((value, context) => {
