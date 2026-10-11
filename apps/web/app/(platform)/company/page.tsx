@@ -12,7 +12,6 @@ import {
   Search,
   ShieldCheck,
   UserPlus,
-  Users,
   X,
 } from "lucide-react";
 import { api } from "@/lib/api";
