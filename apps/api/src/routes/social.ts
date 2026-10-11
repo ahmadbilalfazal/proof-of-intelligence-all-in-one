@@ -23,7 +23,7 @@ socialRouter.get("/feed", requireAuth, async (req, res) => {
       },
       bookmarks: {
         where: { userId: req.auth!.id },
-        select: { id: true },
+        select: { postId: true },
       },
       _count: { select: { bookmarks: true, comments: true } },
     },
