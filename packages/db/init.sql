@@ -26,7 +26,15 @@ CREATE TABLE "User" (
   "headline" TEXT,
   "biography" TEXT,
   "avatarUrl" TEXT,
+  "location" TEXT,
   "country" TEXT,
+  "industry" TEXT,
+  "currentTitle" TEXT,
+  "currentCompany" TEXT,
+  "isStudent" BOOLEAN NOT NULL DEFAULT FALSE,
+  "openToWork" BOOLEAN NOT NULL DEFAULT FALSE,
+  "onboardingIntent" JSONB,
+  "onboardingCompletedAt" TIMESTAMP(3),
   "university" TEXT,
   "website" TEXT,
   "githubUrl" TEXT,
@@ -157,6 +165,7 @@ CREATE TABLE "Room" (
   "status" "RoomStatus" NOT NULL DEFAULT 'SCHEDULED',
   "hostId" TEXT NOT NULL,
   "challengeId" TEXT,
+  "companyId" TEXT,
   "accessCodeHash" TEXT,
   "industry" TEXT NOT NULL DEFAULT 'General',
   "workspacePreset" TEXT NOT NULL DEFAULT 'GENERAL',
@@ -308,8 +317,18 @@ CREATE TABLE "Company" (
   "id" TEXT NOT NULL,
   "name" TEXT NOT NULL,
   "slug" TEXT NOT NULL,
+  "tagline" TEXT,
   "description" TEXT,
+  "logoUrl" TEXT,
+  "coverUrl" TEXT,
+  "website" TEXT,
+  "industry" TEXT,
+  "headquarters" TEXT,
+  "companySize" TEXT,
+  "foundedYear" INTEGER,
+  "verifiedAt" TIMESTAMP(3),
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updatedAt" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "Company_pkey" PRIMARY KEY ("id"),
   CONSTRAINT "Company_slug_key" UNIQUE ("slug")
 );
@@ -474,6 +493,8 @@ ALTER TABLE "UserBadge" ADD CONSTRAINT "UserBadge_badgeId_fkey" FOREIGN KEY ("ba
 ALTER TABLE "Room" ADD CONSTRAINT "Room_hostId_fkey" FOREIGN KEY ("hostId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 ALTER TABLE "Room" ADD CONSTRAINT "Room_challengeId_fkey" FOREIGN KEY ("challengeId") REFERENCES "Challenge"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE "Room" ADD CONSTRAINT "Room_companyId_fkey" FOREIGN KEY ("companyId") REFERENCES "Company"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 ALTER TABLE "RoomParticipant" ADD CONSTRAINT "RoomParticipant_roomId_fkey" FOREIGN KEY ("roomId") REFERENCES "Room"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 

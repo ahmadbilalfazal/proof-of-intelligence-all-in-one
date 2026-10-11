@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Logo } from "@/components/logo";
-import { setAccessToken } from "@/lib/api";
+import { api, setAccessToken } from "@/lib/api";
 
 export function OAuthCallbackClient() {
   const params = useSearchParams();
@@ -11,12 +11,16 @@ export function OAuthCallbackClient() {
 
   useEffect(() => {
     const token = params.get("token");
-    if (token) {
-      setAccessToken(token);
-      router.replace("/dashboard");
-    } else {
+    if (!token) {
       router.replace("/login?error=oauth");
+      return;
     }
+
+    setAccessToken(token);
+    api
+      .get<any>("/api/users/me")
+      .then((me) => router.replace(me.onboardingCompletedAt ? "/dashboard" : "/onboarding"))
+      .catch(() => router.replace("/login?error=oauth"));
   }, [params, router]);
 
   return (

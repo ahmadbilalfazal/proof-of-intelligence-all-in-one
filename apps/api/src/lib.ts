@@ -18,7 +18,7 @@ export const signAccess=(user:AuthUser,sessionId:string)=>jwt.sign({sub:user.id,
 export const signRefresh=(payload:Omit<RefreshTokenPayload,"type">)=>jwt.sign({...payload,type:"refresh"} satisfies RefreshTokenPayload,env.JWT_REFRESH_SECRET,{expiresIn:"30d",issuer:"poi-api",audience:"poi-web"});
 export const verifyAccess=(token:string)=>jwt.verify(token,env.JWT_ACCESS_SECRET,{issuer:"poi-api",audience:"poi-web"}) as AccessTokenPayload;
 export const verifyRefresh=(token:string)=>jwt.verify(token,env.JWT_REFRESH_SECRET,{issuer:"poi-api",audience:"poi-web"}) as RefreshTokenPayload;
-export const toAuthUser=(user:{id:string;name:string;email:string;role:UserRole;avatarUrl:string|null;identityVerifiedAt:Date|null}):AuthUser=>({id:user.id,name:user.name,email:user.email,role:user.role,avatarUrl:user.avatarUrl,verified:Boolean(user.identityVerifiedAt)});
+export const toAuthUser=(user:{id:string;name:string;email:string;role:UserRole;avatarUrl:string|null;identityVerifiedAt:Date|null;onboardingCompletedAt:Date|null}):AuthUser=>({id:user.id,name:user.name,email:user.email,role:user.role,avatarUrl:user.avatarUrl,verified:Boolean(user.identityVerifiedAt),onboarded:Boolean(user.onboardingCompletedAt)});
 export async function createSession(user:AuthUser,meta:{ip?:string;userAgent?:string}){
   const familyId=crypto.randomUUID(); const id=crypto.randomUUID();
   const refresh=signRefresh({sub:user.id,sessionId:id,familyId});

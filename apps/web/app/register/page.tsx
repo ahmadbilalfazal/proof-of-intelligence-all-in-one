@@ -25,7 +25,7 @@ export default function Register() {
     setError("");
     try {
       await register(form.name, form.email, form.password);
-      router.push("/dashboard");
+      router.push("/onboarding");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Registration failed");
     } finally {

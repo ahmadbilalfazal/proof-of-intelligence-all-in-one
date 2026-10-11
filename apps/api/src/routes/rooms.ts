@@ -2,7 +2,7 @@ import { Router } from "express";
 import { ParticipantRole, prisma, RoomStatus, RoomType } from "@poi/db";
 import { createRoomSchema, joinRoomSchema } from "@poi/shared";
 import { audit, enqueueAnalysis, randomToken, sha256 } from "../lib.js";
-import { allowRoles, requireAuth } from "../middleware.js";
+import { requireAuth } from "../middleware.js";
 
 export const roomsRouter = Router();
 
@@ -22,12 +22,25 @@ const sessionFields = {
   createdAt: true,
   host: { select: { id: true, name: true, avatarUrl: true, globalScore: true } },
   challenge: { select: { id: true, title: true, category: true, difficulty: true } },
+  company: { select: { id: true, name: true, slug: true, logoUrl: true } },
   _count: { select: { participants: { where: { leftAt: null } } } },
 } as const;
 
 function enabledTools(value: unknown) {
   if (Array.isArray(value)) return value.filter((item): item is string => typeof item === "string");
   return ["VIDEO", "CHAT", "NOTES", "WHITEBOARD", "CODE"];
+}
+
+async function canCreateSession(userId: string, platformRole: string, companyId?: string) {
+  if (["ADMIN", "MODERATOR"].includes(platformRole)) return true;
+  if (!companyId) return false;
+  const membership = await prisma.companyMember.findUnique({
+    where: { companyId_userId: { companyId, userId } },
+  });
+  return Boolean(
+    membership &&
+      ["OWNER", "ADMIN", "RECRUITER", "HIRING_MANAGER"].includes(membership.role),
+  );
 }
 
 roomsRouter.get("/", requireAuth, async (req, res) => {
@@ -74,9 +87,20 @@ roomsRouter.get("/", requireAuth, async (req, res) => {
 roomsRouter.post(
   "/",
   requireAuth,
-  allowRoles("RECRUITER", "COMPANY_ADMIN", "MODERATOR", "ADMIN"),
   async (req, res) => {
     const input = createRoomSchema.parse(req.body);
+
+    if (!(await canCreateSession(req.auth!.id, req.auth!.role, input.companyId))) {
+      return res.status(403).json({
+        error: {
+          code: "HIRING_ACCESS_REQUIRED",
+          message: input.companyId
+            ? "You do not have hiring access for this company"
+            : "Choose a company workspace before creating a hiring session",
+        },
+        requestId: req.requestId,
+      });
+    }
     const inviteEmails = [...new Set(input.invitedEmails.map((email) => email.toLowerCase()))]
       .filter((email) => email !== req.auth!.email);
 
@@ -102,6 +126,7 @@ roomsRouter.post(
         capacity,
         allowSpectators: input.allowSpectators,
         challengeId: input.challengeId,
+        companyId: input.companyId,
         hostId: req.auth!.id,
         participants: {
           create: {
@@ -158,6 +183,7 @@ roomsRouter.post(
         industry: room.industry,
         workspacePreset: room.workspacePreset,
         enabledTools: input.enabledTools,
+        companyId: input.companyId ?? null,
         invitedEmails: inviteEmails,
       },
       req.ip,

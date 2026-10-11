@@ -164,7 +164,7 @@ export default function Admin() {
                 value={account.role}
                 onChange={(event) => changeRole.mutate({ id: account.id, role: event.target.value })}
               >
-                {["USER", "RECRUITER", "COMPANY_ADMIN", "MODERATOR", "ADMIN"].map((role) => (
+                {["USER", "MODERATOR", "ADMIN"].map((role) => (
                   <option key={role}>{role}</option>
                 ))}
               </select>

@@ -46,7 +46,7 @@ adminRouter.get("/users", async (req, res) => {
 
 adminRouter.patch("/users/:id/role", async (req, res) => {
   const role = String(req.body.role);
-  if (!["USER", "RECRUITER", "COMPANY_ADMIN", "MODERATOR", "ADMIN"].includes(role)) {
+  if (!["USER", "MODERATOR", "ADMIN"].includes(role)) {
     return res.status(400).json({
       error: { code: "INVALID_ROLE", message: "Invalid role" },
       requestId: req.requestId,

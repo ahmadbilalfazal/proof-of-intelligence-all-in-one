@@ -6,7 +6,6 @@ import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Mail, Plus, Users, X } from "lucide-react";
 import { api } from "@/lib/api";
-import { useAuth } from "@/components/auth-provider";
 import { Avatar, Badge, Empty, PageHeader, Status } from "@/components/ui";
 import {
   SESSION_PRESETS,
@@ -17,9 +16,17 @@ import {
 
 function SessionsContent() {
   const params = useSearchParams();
-  const { user } = useAuth();
   const qc = useQueryClient();
-  const canCreate = Boolean(user && ["RECRUITER", "COMPANY_ADMIN", "MODERATOR", "ADMIN"].includes(user.role));
+  const { data: me } = useQuery({
+    queryKey: ["me", "session-access"],
+    queryFn: () => api.get<any>("/api/users/me"),
+  });
+  const { data: companyWorkspaces = [] } = useQuery({
+    queryKey: ["company-workspace", "sessions"],
+    queryFn: () => api.get<any[]>("/api/company/workspace"),
+  });
+  const hiringCompanies = companyWorkspaces.filter((company: any) => company.canHire);
+  const canCreate = Boolean(me?.canHire);
   const [open, setOpen] = useState(Boolean(params.get("challenge")));
   const [inviteText, setInviteText] = useState("");
   const initialPreset = presetByValue("GENERAL");
@@ -33,6 +40,7 @@ function SessionsContent() {
     capacity: 6,
     allowSpectators: false,
     challengeId: params.get("challenge") ?? "",
+    companyId: "",
   });
 
   const { data: sessions = [] } = useQuery({
@@ -53,6 +61,7 @@ function SessionsContent() {
         capacity: Math.max(form.capacity, invitedEmails.length + 1),
         invitedEmails,
         challengeId: form.challengeId || undefined,
+        companyId: form.companyId || undefined,
       }),
     onSuccess: async (session) => {
       await qc.invalidateQueries({ queryKey: ["sessions"] });
@@ -223,6 +232,23 @@ function SessionsContent() {
                 </section>
 
                 <section className="rounded-md border p-4" style={{ borderColor: "var(--line)" }}>
+                  <div className="text-xs font-semibold">Session owner</div>
+                  <p className="mt-1 text-[10px] leading-4 subtle-text">
+                    Company hiring access determines who can create and manage this session.
+                  </p>
+                  <select
+                    className="input mt-3 !min-h-9 !py-1.5 text-xs"
+                    value={form.companyId}
+                    onChange={(event) => setForm({ ...form, companyId: event.target.value })}
+                  >
+                    <option value="">{["MODERATOR", "ADMIN"].includes(me?.role) ? "Independent / challenge session" : "Choose company"}</option>
+                    {hiringCompanies.map((company: any) => (
+                      <option key={company.id} value={company.id}>{company.name}</option>
+                    ))}
+                  </select>
+                </section>
+
+                <section className="rounded-md border p-4" style={{ borderColor: "var(--line)" }}>
                   <div className="text-xs font-semibold">Session access</div>
                   <div className="mt-3 space-y-3 text-xs">
                     <div className="flex items-center justify-between gap-3">
@@ -257,7 +283,8 @@ function SessionsContent() {
                   disabled={
                     create.isPending ||
                     invitedEmails.length === 0 ||
-                    form.enabledTools.length === 0
+                    form.enabledTools.length === 0 ||
+                    (!form.companyId && !["MODERATOR", "ADMIN"].includes(me?.role))
                   }
                   className="btn-primary w-full"
                 >

@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, CalendarDays } from "lucide-react";
 import { api } from "@/lib/api";
-import { useAuth } from "@/components/auth-provider";
 import { Badge, Empty, PageHeader } from "@/components/ui";
 
 export default function Challenges() {
-  const { user } = useAuth();
-  const canCreateSessions = Boolean(user && ["RECRUITER", "COMPANY_ADMIN", "MODERATOR", "ADMIN"].includes(user.role));
+  const { data: me } = useQuery({
+    queryKey: ["me", "challenge-access"],
+    queryFn: () => api.get<any>("/api/users/me"),
+  });
+  const canCreateSessions = Boolean(me?.canHire);
   const { data = [] } = useQuery({
     queryKey: ["challenges"],
     queryFn: () => api.get<any[]>("/api/challenges"),

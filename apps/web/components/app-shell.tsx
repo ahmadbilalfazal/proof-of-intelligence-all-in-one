@@ -57,8 +57,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     refetchInterval: 30_000,
   });
 
+  const { data: companyWorkspaces = [] } = useQuery({
+    queryKey: ["company-workspace", "nav"],
+    queryFn: () => api.get<any[]>("/api/company/workspace"),
+    enabled: Boolean(user),
+  });
+
   useEffect(() => {
     if (!loading && !user) router.replace("/login");
+    else if (!loading && user && !user.onboarded) router.replace("/onboarding");
   }, [loading, user, router]);
 
   if (loading || !user) {
@@ -70,8 +77,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const canCreateSessions = ["RECRUITER", "COMPANY_ADMIN", "MODERATOR", "ADMIN"].includes(user.role);
-  const companyAccess = ["RECRUITER", "COMPANY_ADMIN", "ADMIN"].includes(user.role);
+  const companyAccess =
+    user.role === "ADMIN" || companyWorkspaces.some((company: any) => company.canHire);
+  const canCreateSessions =
+    ["MODERATOR", "ADMIN"].includes(user.role) ||
+    companyWorkspaces.some((company: any) => company.canHire);
   const nav = [
     ...memberNav,
     ...(canCreateSessions ? [{ href: "/rooms", label: "Sessions", icon: Video }] : []),
@@ -213,6 +223,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <div className="popover-divider" />
                   <Link href={`/profile/${user.id}`} className="popover-row" onClick={() => setAccountOpen(false)}>
                     View profile
+                  </Link>
+                  <Link href="/companies" className="popover-row" onClick={() => setAccountOpen(false)}>
+                    Companies
                   </Link>
                   <div className="popover-row-static">
                     <ThemeToggle />

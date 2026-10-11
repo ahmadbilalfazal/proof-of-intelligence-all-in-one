@@ -27,8 +27,8 @@ export function LoginForm() {
     setBusy(true);
     setError("");
     try {
-      await login(email, password, totpCode || undefined);
-      router.push("/dashboard");
+      const account = await login(email, password, totpCode || undefined);
+      router.push(account.onboarded ? "/dashboard" : "/onboarding");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Sign in failed");
     } finally {

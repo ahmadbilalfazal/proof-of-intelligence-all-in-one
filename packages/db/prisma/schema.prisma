@@ -75,7 +75,15 @@ model User {
   headline              String?
   biography             String?
   avatarUrl             String?
+  location              String?
   country               String?
+  industry              String?
+  currentTitle          String?
+  currentCompany        String?
+  isStudent             Boolean                @default(false)
+  openToWork            Boolean                @default(false)
+  onboardingIntent      Json?
+  onboardingCompletedAt DateTime?
   university            String?
   website               String?
   githubUrl             String?
@@ -240,6 +248,7 @@ model Room {
   status           RoomStatus        @default(SCHEDULED)
   hostId           String
   challengeId      String?
+  companyId        String?
   accessCodeHash   String?
   industry         String            @default("General")
   workspacePreset  String            @default("GENERAL")
@@ -421,13 +430,24 @@ model Notification {
 }
 
 model Company {
-  id          String          @id @default(cuid())
-  name        String
-  slug        String          @unique
-  description String?
-  createdAt   DateTime        @default(now())
-  members     CompanyMember[]
-  assessments Assessment[]
+  id            String          @id @default(cuid())
+  name          String
+  slug          String          @unique
+  tagline       String?
+  description   String?
+  logoUrl       String?
+  coverUrl      String?
+  website       String?
+  industry      String?
+  headquarters  String?
+  companySize   String?
+  foundedYear   Int?
+  verifiedAt    DateTime?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  members       CompanyMember[]
+  assessments   Assessment[]
+  rooms         Room[]
 }
 
 model CompanyMember {

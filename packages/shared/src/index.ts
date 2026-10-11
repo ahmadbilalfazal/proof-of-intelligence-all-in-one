@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 export const USER_ROLES = ["USER", "RECRUITER", "COMPANY_ADMIN", "MODERATOR", "ADMIN"] as const;
+export const ONBOARDING_INTENTS = ["BUILD_PROFILE", "OPEN_TO_WORK", "NETWORK", "CHALLENGES", "HIRE", "REPRESENT_COMPANY"] as const;
+export const COMPANY_MEMBER_ROLES = ["OWNER", "ADMIN", "RECRUITER", "HIRING_MANAGER", "MEMBER"] as const;
 export const ROOM_TYPES = ["PUBLIC", "PRIVATE", "INVITE_ONLY", "TOURNAMENT", "COMPANY_ASSESSMENT", "CLASSROOM", "RESEARCH"] as const;
 export const WORKSPACE_PRESETS = ["GENERAL", "SOFTWARE_ENGINEERING", "DATA_ANALYSIS", "DESIGN_REVIEW", "BUSINESS_CASE", "HR_INTERVIEW", "SALES_INTERVIEW", "RESEARCH", "CUSTOM"] as const;
 export const ROOM_TOOLS = ["VIDEO", "CHAT", "NOTES", "WHITEBOARD", "CODE"] as const;
@@ -10,6 +12,8 @@ export const METRIC_KEYS = [
 ] as const;
 
 export type UserRole = typeof USER_ROLES[number];
+export type OnboardingIntent = typeof ONBOARDING_INTENTS[number];
+export type CompanyMemberRole = typeof COMPANY_MEMBER_ROLES[number];
 export type RoomType = typeof ROOM_TYPES[number];
 export type WorkspacePreset = typeof WORKSPACE_PRESETS[number];
 export type RoomTool = typeof ROOM_TOOLS[number];
@@ -31,11 +35,61 @@ export const profileSchema = z.object({
   name: z.string().trim().min(2).max(80),
   headline: z.string().trim().max(120).nullable().optional(),
   biography: z.string().trim().max(3000).nullable().optional(),
+  avatarUrl: z.string().url().nullable().optional(),
+  location: z.string().trim().max(120).nullable().optional(),
   country: z.string().trim().max(80).nullable().optional(),
+  industry: z.string().trim().max(100).nullable().optional(),
+  currentTitle: z.string().trim().max(120).nullable().optional(),
+  currentCompany: z.string().trim().max(160).nullable().optional(),
+  isStudent: z.boolean().optional(),
+  openToWork: z.boolean().optional(),
   university: z.string().trim().max(160).nullable().optional(),
   website: z.string().url().nullable().optional(),
   githubUrl: z.string().url().nullable().optional(),
   linkedinUrl: z.string().url().nullable().optional()
+});
+
+export const onboardingSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  headline: z.string().trim().min(3).max(120),
+  avatarUrl: z.string().url().nullable().optional(),
+  location: z.string().trim().min(2).max(120),
+  country: z.string().trim().max(80).nullable().optional(),
+  industry: z.string().trim().min(2).max(100),
+  currentTitle: z.string().trim().max(120).nullable().optional(),
+  currentCompany: z.string().trim().max(160).nullable().optional(),
+  isStudent: z.boolean().default(false),
+  university: z.string().trim().max(160).nullable().optional(),
+  biography: z.string().trim().max(3000).nullable().optional(),
+  website: z.string().url().nullable().optional(),
+  githubUrl: z.string().url().nullable().optional(),
+  linkedinUrl: z.string().url().nullable().optional(),
+  skills: z.array(z.object({
+    name: z.string().trim().min(1).max(80),
+    level: z.number().int().min(1).max(5).default(3)
+  })).min(1).max(20),
+  intents: z.array(z.enum(ONBOARDING_INTENTS)).min(1).max(6)
+}).superRefine((value, context) => {
+  if (value.isStudent && !value.university) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["university"],
+      message: "Add your university or school"
+    });
+  }
+});
+
+export const companyProfileSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  tagline: z.string().trim().max(160).nullable().optional(),
+  description: z.string().trim().max(4000).nullable().optional(),
+  logoUrl: z.string().url().nullable().optional(),
+  coverUrl: z.string().url().nullable().optional(),
+  website: z.string().url().nullable().optional(),
+  industry: z.string().trim().max(100).nullable().optional(),
+  headquarters: z.string().trim().max(160).nullable().optional(),
+  companySize: z.string().trim().max(60).nullable().optional(),
+  foundedYear: z.number().int().min(1800).max(2100).nullable().optional()
 });
 
 export const createRoomSchema = z.object({
@@ -48,6 +102,7 @@ export const createRoomSchema = z.object({
   capacity: z.number().int().min(2).max(200).default(12),
   allowSpectators: z.boolean().default(false),
   challengeId: z.string().cuid().optional(),
+  companyId: z.string().trim().min(1).max(80).optional(),
   invitedEmails: z.array(z.string().email().transform((value) => value.toLowerCase())).min(1).max(50)
 }).superRefine((value, context) => {
   if (!value.enabledTools.some((tool) => ["NOTES", "WHITEBOARD", "CODE"].includes(tool))) {
@@ -83,7 +138,7 @@ export const roomEventSchema = z.object({
   payload: z.record(z.unknown()).refine((value) => JSON.stringify(value).length <= 100_000, "Payload is too large")
 });
 
-export interface AuthUser { id: string; name: string; email: string; role: UserRole; avatarUrl: string | null; verified: boolean; }
+export interface AuthUser { id: string; name: string; email: string; role: UserRole; avatarUrl: string | null; verified: boolean; onboarded: boolean; }
 export interface AccessTokenPayload { sub: string; role: UserRole; sessionId: string; type: "access"; }
 export interface RefreshTokenPayload { sub: string; sessionId: string; familyId: string; type: "refresh"; }
 export interface ApiResponse<T> { data: T; requestId: string; }

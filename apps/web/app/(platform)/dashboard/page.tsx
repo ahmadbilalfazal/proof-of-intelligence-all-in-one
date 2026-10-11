@@ -97,7 +97,7 @@ export default function Dashboard() {
   const history = [...(user.metricSnapshots ?? [])].slice(0, 10).reverse() as ScorePoint[];
   const reports = user.reports ?? [];
   const sessions = user.roomParticipants ?? [];
-  const canCreateSessions = ["RECRUITER", "COMPANY_ADMIN", "MODERATOR", "ADMIN"].includes(user.role);
+  const canCreateSessions = Boolean(user.canHire);
   const upcomingRooms = rooms.filter((room: any) => room.status !== "COMPLETED").slice(0, 4);
 
   return (

@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Check,
+  Building2,
   Github,
   Globe,
   Linkedin,
@@ -23,7 +24,13 @@ type EditProfile = {
   name: string;
   headline: string;
   biography: string;
+  location: string;
   country: string;
+  industry: string;
+  currentTitle: string;
+  currentCompany: string;
+  isStudent: boolean;
+  openToWork: boolean;
   university: string;
   website: string;
   githubUrl: string;
@@ -70,7 +77,13 @@ export default function Profile() {
         name: value.name,
         headline: value.headline || null,
         biography: value.biography || null,
+        location: value.location || null,
         country: value.country || null,
+        industry: value.industry || null,
+        currentTitle: value.currentTitle || null,
+        currentCompany: value.currentCompany || null,
+        isStudent: value.isStudent,
+        openToWork: value.openToWork,
         university: value.university || null,
         website: value.website || null,
         githubUrl: value.githubUrl || null,
@@ -107,7 +120,13 @@ export default function Profile() {
       name: user.name ?? "",
       headline: user.headline ?? "",
       biography: user.biography ?? "",
+      location: user.location ?? "",
       country: user.country ?? "",
+      industry: user.industry ?? "",
+      currentTitle: user.currentTitle ?? "",
+      currentCompany: user.currentCompany ?? "",
+      isStudent: Boolean(user.isStudent),
+      openToWork: Boolean(user.openToWork),
       university: user.university ?? "",
       website: user.website ?? "",
       githubUrl: user.githubUrl ?? "",
@@ -175,8 +194,12 @@ export default function Profile() {
           </div>
 
           <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs subtle-text">
-            {user.country && <span>{user.country}</span>}
+            {(user.location || user.country) && <span>{user.location || user.country}</span>}
+            {user.currentTitle && <span>{user.currentTitle}</span>}
+            {user.currentCompany && <span>{user.currentCompany}</span>}
+            {user.industry && <span>{user.industry}</span>}
             {user.university && <span>{user.university}</span>}
+            {user.openToWork && <Badge>Open to opportunities</Badge>}
             <span>{user._count.followers} followers</span>
             <span>{user._count.following} following</span>
           </div>
@@ -206,13 +229,37 @@ export default function Profile() {
                 <input className="input" value={editing.headline} onChange={(e) => setEditing({ ...editing, headline: e.target.value })} />
               </div>
               <div>
+                <label className="label">Location</label>
+                <input className="input" value={editing.location} onChange={(e) => setEditing({ ...editing, location: e.target.value })} />
+              </div>
+              <div>
                 <label className="label">Country</label>
                 <input className="input" value={editing.country} onChange={(e) => setEditing({ ...editing, country: e.target.value })} />
+              </div>
+              <div>
+                <label className="label">Industry</label>
+                <input className="input" value={editing.industry} onChange={(e) => setEditing({ ...editing, industry: e.target.value })} />
+              </div>
+              <div>
+                <label className="label">Current title</label>
+                <input className="input" value={editing.currentTitle} onChange={(e) => setEditing({ ...editing, currentTitle: e.target.value })} />
+              </div>
+              <div>
+                <label className="label">Current company</label>
+                <input className="input" value={editing.currentCompany} onChange={(e) => setEditing({ ...editing, currentCompany: e.target.value })} />
               </div>
               <div>
                 <label className="label">University</label>
                 <input className="input" value={editing.university} onChange={(e) => setEditing({ ...editing, university: e.target.value })} />
               </div>
+              <label className="flex items-center gap-2 text-xs subtle-text">
+                <input type="checkbox" checked={editing.isStudent} onChange={(e) => setEditing({ ...editing, isStudent: e.target.checked })} />
+                I am currently a student
+              </label>
+              <label className="flex items-center gap-2 text-xs subtle-text">
+                <input type="checkbox" checked={editing.openToWork} onChange={(e) => setEditing({ ...editing, openToWork: e.target.checked })} />
+                Open to opportunities
+              </label>
               <div className="md:col-span-2">
                 <label className="label">About</label>
                 <textarea className="input min-h-28 resize-y" value={editing.biography} onChange={(e) => setEditing({ ...editing, biography: e.target.value })} />
@@ -256,6 +303,28 @@ export default function Profile() {
               </div>
             </div>
           </section>
+
+          {user.companiesManaged?.length > 0 && (
+            <section className="section-card">
+              <SectionHeader title="Companies" description="Organizations this person is associated with on Proof." />
+              {user.companiesManaged.map((membership: any) => (
+                <Link
+                  href={`/companies/${membership.company.slug}`}
+                  key={membership.company.id}
+                  className="list-row"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Avatar name={membership.company.name} src={membership.company.logoUrl} size="sm" className="!rounded-md" />
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-semibold">{membership.company.name}</div>
+                      <div className="mt-1 text-xs subtle-text">{membership.company.tagline || membership.company.industry || "Company on Proof"}</div>
+                    </div>
+                  </div>
+                  <Badge><Building2 size={10} /> {membership.role.replaceAll("_", " ")}</Badge>
+                </Link>
+              ))}
+            </section>
+          )}
 
           {(user.experiences?.length > 0 || user.educations?.length > 0) && (
             <section className="section-card">

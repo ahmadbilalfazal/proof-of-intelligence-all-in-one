@@ -1,21 +1,42 @@
 import { Router } from "express";
 import { prisma } from "@poi/db";
-import { profileSchema } from "@poi/shared";
+import { onboardingSchema, profileSchema } from "@poi/shared";
 import { audit } from "../lib.js";
 import { requireAuth } from "../middleware.js";
 
 export const usersRouter = Router();
 
+const hiringRoles = new Set(["OWNER", "ADMIN", "RECRUITER", "HIRING_MANAGER"]);
+
+function platformCanHire(role: string) {
+  return ["RECRUITER", "COMPANY_ADMIN", "MODERATOR", "ADMIN"].includes(role);
+}
+
 usersRouter.get("/me", requireAuth, async (req, res) => {
   const user = await prisma.user.findUniqueOrThrow({
     where: { id: req.auth!.id },
     include: {
-      skills: { include: { skill: true } },
-      experiences: true,
-      educations: true,
+      skills: { include: { skill: true }, orderBy: { level: "desc" } },
+      experiences: { orderBy: { startDate: "desc" } },
+      educations: { orderBy: { startDate: "desc" } },
       projects: true,
       achievements: true,
       badges: { include: { badge: true } },
+      companiesManaged: {
+        include: {
+          company: {
+            select: {
+              id: true,
+              name: true,
+              slug: true,
+              logoUrl: true,
+              tagline: true,
+              industry: true,
+              verifiedAt: true,
+            },
+          },
+        },
+      },
       metricSnapshots: { orderBy: { createdAt: "desc" }, take: 20 },
       reports: {
         where: { status: "COMPLETED" },
@@ -31,8 +52,86 @@ usersRouter.get("/me", requireAuth, async (req, res) => {
       _count: { select: { followers: true, following: true } },
     },
   });
+
   const { passwordHash, totpSecret, ...safe } = user;
-  res.json({ data: safe, requestId: req.requestId });
+  const canHire =
+    platformCanHire(user.role) ||
+    user.companiesManaged.some((membership) => hiringRoles.has(membership.role));
+
+  res.json({
+    data: {
+      ...safe,
+      canHire,
+      onboardingComplete: Boolean(user.onboardingCompletedAt),
+    },
+    requestId: req.requestId,
+  });
+});
+
+usersRouter.post("/me/onboarding", requireAuth, async (req, res) => {
+  const input = onboardingSchema.parse(req.body);
+  const intents = [...new Set(input.intents)];
+
+  const user = await prisma.$transaction(async (tx) => {
+    const updated = await tx.user.update({
+      where: { id: req.auth!.id },
+      data: {
+        name: input.name,
+        headline: input.headline,
+        avatarUrl: input.avatarUrl ?? null,
+        location: input.location,
+        country: input.country ?? null,
+        industry: input.industry,
+        currentTitle: input.currentTitle ?? null,
+        currentCompany: input.currentCompany ?? null,
+        isStudent: input.isStudent,
+        university: input.university ?? null,
+        biography: input.biography ?? null,
+        website: input.website ?? null,
+        githubUrl: input.githubUrl ?? null,
+        linkedinUrl: input.linkedinUrl ?? null,
+        openToWork: intents.includes("OPEN_TO_WORK"),
+        onboardingIntent: intents,
+        onboardingCompletedAt: new Date(),
+      },
+    });
+
+    await tx.userSkill.deleteMany({ where: { userId: req.auth!.id } });
+    for (const item of input.skills) {
+      const skill = await tx.skill.upsert({
+        where: { name: item.name },
+        update: {},
+        create: { name: item.name },
+      });
+      await tx.userSkill.create({
+        data: {
+          userId: req.auth!.id,
+          skillId: skill.id,
+          level: item.level,
+        },
+      });
+    }
+
+    return updated;
+  });
+
+  await audit(
+    req.auth!.id,
+    "PROFILE_ONBOARDING_COMPLETE",
+    "User",
+    user.id,
+    { industry: input.industry, intents, skillCount: input.skills.length },
+    req.ip,
+  );
+
+  res.json({
+    data: {
+      ...user,
+      onboardingComplete: true,
+      shouldSetUpCompany: intents.includes("HIRE") || intents.includes("REPRESENT_COMPANY"),
+    },
+    requestId: req.requestId,
+  });
 });
 
 usersRouter.patch("/me", requireAuth, async (req, res) => {
@@ -91,13 +190,16 @@ usersRouter.get("/", async (req, res) => {
 
   const data = await prisma.user.findMany({
     where: {
-      role: "USER",
+      role: { not: "ADMIN" },
+      onboardingCompletedAt: { not: null },
       ...(q
         ? {
             OR: [
               { name: { contains: q, mode: "insensitive" } },
               { headline: { contains: q, mode: "insensitive" } },
               { biography: { contains: q, mode: "insensitive" } },
+              { currentTitle: { contains: q, mode: "insensitive" } },
+              { currentCompany: { contains: q, mode: "insensitive" } },
               { university: { contains: q, mode: "insensitive" } },
               { skills: { some: { skill: { name: { contains: q, mode: "insensitive" } } } } },
             ],
@@ -111,8 +213,13 @@ usersRouter.get("/", async (req, res) => {
       name: true,
       headline: true,
       avatarUrl: true,
+      location: true,
       country: true,
+      industry: true,
+      currentTitle: true,
+      currentCompany: true,
       university: true,
+      openToWork: true,
       globalScore: true,
       identityVerifiedAt: true,
       skills: { include: { skill: true }, orderBy: { level: "desc" }, take: 6 },
@@ -139,11 +246,26 @@ usersRouter.get("/:id", async (req, res) => {
     where: { id: String(req.params.id) },
     include: {
       skills: { include: { skill: true } },
-      experiences: true,
-      educations: true,
+      experiences: { orderBy: { startDate: "desc" } },
+      educations: { orderBy: { startDate: "desc" } },
       projects: true,
       achievements: true,
       badges: { include: { badge: true } },
+      companiesManaged: {
+        include: {
+          company: {
+            select: {
+              id: true,
+              name: true,
+              slug: true,
+              logoUrl: true,
+              tagline: true,
+              industry: true,
+              verifiedAt: true,
+            },
+          },
+        },
+      },
       metricSnapshots: { orderBy: { createdAt: "desc" }, take: 12 },
       reports: {
         where: { status: "COMPLETED" },
