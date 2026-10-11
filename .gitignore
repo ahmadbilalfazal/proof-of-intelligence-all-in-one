@@ -9,3 +9,4 @@ coverage
 uploads
 playwright-report
 test-results
+apps/web/server.js
