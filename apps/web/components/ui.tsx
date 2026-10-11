@@ -112,8 +112,12 @@ export function Avatar({
     .toUpperCase();
 
   return (
-    <span className={cn("avatar", `avatar-${size}`, className)} aria-label={name}>
-      {src ? <img src={src} alt="" /> : initials}
+    <span
+      className={cn("avatar", `avatar-${size}`, className)}
+      aria-label={name}
+      style={src ? { backgroundImage: `url("${src}")`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}
+    >
+      {src ? null : initials}
     </span>
   );
 }
