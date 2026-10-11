@@ -430,14 +430,14 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
     return (
       <>
         <PageHeader
-          eyebrow={room.type.replaceAll("_", " ")}
+          eyebrow={`${room.industry} · ${room.workspacePreset.replaceAll("_", " ")}`}
           title={room.title}
           description={room.description || "A live workspace for collaborative work and evidence."}
         />
         <div className="mx-auto max-w-xl section-card">
           <div className="section-card-header">
             <div>
-              <h2>{closed ? "Room closed" : "Join workspace"}</h2>
+              <h2>{closed ? "Session closed" : "Join Proof Session"}</h2>
               <p>Hosted by {room.host.name} · {room.participants.length}/{room.capacity} present</p>
             </div>
             <Badge>{room.status}</Badge>
@@ -445,7 +445,7 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
           <div className="p-5">
             {closed ? (
               <div className="text-sm subtle-text">
-                This room has ended. Only existing participants and authorized reviewers can access its replay.
+                This session has ended. Only participants can access its completed work and report.
               </div>
             ) : (
               <>
@@ -471,7 +471,7 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
                   </label>
                 )}
                 {joinError && <div className="form-error mt-4">{joinError}</div>}
-                <button onClick={join} className="btn-primary mt-5 w-full">Join room</button>
+                <button onClick={join} className="btn-primary mt-5 w-full">Join session</button>
               </>
             )}
           </div>
