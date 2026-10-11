@@ -66,13 +66,9 @@ Assert-LastExitCode "Docker Desktop check"
 
 Assert-File "vendor/server-node_modules.tgz" "Offline Linux dependency archive"
 Assert-File "vendor/server-node_modules.tgz.sha256" "Dependency archive checksum"
-Assert-File "vendor/web-standalone.tgz" "Offline Next.js standalone runtime archive"
-Assert-File "vendor/web-standalone.tgz.sha256" "Next.js runtime archive checksum"
-Assert-File "apps/api/dist/server.js" "Compiled API"
-Assert-File "apps/worker/dist/index.js" "Compiled worker"
-Assert-File "apps/sandbox/dist/index.js" "Compiled sandbox"
-Assert-File "packages/db/dist/bootstrap.js" "Compiled database bootstrap"
 Assert-File "packages/db/init.sql" "Initial database schema"
+Assert-File "apps/web/package.json" "Web application source"
+Assert-File "apps/api/package.json" "API source"
 
 function Read-ChecksumHash([string]$Path) {
   $checksumLine = (Get-Content $Path -Raw).Trim().ToLowerInvariant()
@@ -89,11 +85,6 @@ if ($actualHash -ne $expectedHash) {
   throw "The offline server dependency archive failed its SHA-256 integrity check. Extract a fresh copy of the release ZIP."
 }
 
-$expectedWebHash = Read-ChecksumHash "vendor/web-standalone.tgz.sha256"
-$actualWebHash = (Get-FileHash "vendor/web-standalone.tgz" -Algorithm SHA256).Hash.ToLowerInvariant()
-if ($actualWebHash -ne $expectedWebHash) {
-  throw "The offline Next.js runtime archive failed its SHA-256 integrity check. Extract a fresh copy of the release ZIP."
-}
 
 if (-not (Test-Path ".env")) {
   Copy-Item ".env.example" ".env"
@@ -129,7 +120,7 @@ Write-Host "Validating Docker Compose configuration..." -ForegroundColor Cyan
 docker compose config --quiet
 Assert-LastExitCode "Docker Compose validation"
 
-Write-Host "Building PoI images (no npm, pnpm, or JavaScript package registry access is used)..." -ForegroundColor Cyan
+Write-Host "Building the current Proof source tree inside Docker (no package registry access is used)..." -ForegroundColor Cyan
 docker compose --parallel 1 build --pull api worker sandbox web
 Assert-LastExitCode "Offline Docker image build"
 
@@ -256,7 +247,7 @@ try {
 }
 
 Write-Host "" 
-Write-Host "Proof of Intelligence is running." -ForegroundColor Green
+Write-Host "Proof is running from the current source tree." -ForegroundColor Green
 Write-Host "App:          http://localhost:3000"
 Write-Host "API health:   http://localhost:4000/health"
 Write-Host "MinIO:        http://localhost:9001"

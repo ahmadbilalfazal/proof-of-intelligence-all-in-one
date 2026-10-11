@@ -8,6 +8,6 @@ node_modules
 coverage
 test-results
 playwright-report
-apps/web/.next/cache
-apps/web/.next/trace
+apps/web/.next
+**/dist
 **/*.tsbuildinfo

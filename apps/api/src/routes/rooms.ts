@@ -84,6 +84,12 @@ roomsRouter.post("/:id/join", requireAuth, async (req, res) => {
     },
   });
   if (!room) return res.status(404).json({ error: { code: "ROOM_NOT_FOUND", message: "Room not found" }, requestId: req.requestId });
+  if (room.status === RoomStatus.COMPLETED || room.status === RoomStatus.CANCELLED) {
+    return res.status(409).json({
+      error: { code: "ROOM_CLOSED", message: "This room is closed and cannot accept new participants" },
+      requestId: req.requestId,
+    });
+  }
   const activeParticipants = room.participants.filter((participant) => participant.role !== ParticipantRole.SPECTATOR).length;
   if (activeParticipants >= room.capacity && !input.asSpectator) {
     return res.status(409).json({ error: { code: "ROOM_FULL", message: "The room has reached participant capacity" }, requestId: req.requestId });
@@ -144,6 +150,12 @@ roomsRouter.post("/:id/moderators/:userId", requireAuth, async (req, res) => {
 roomsRouter.post("/:id/start", requireAuth, async (req, res) => {
   const room = await prisma.room.findUnique({ where: { id: String(req.params.id) } });
   if (!room || room.hostId !== req.auth!.id) return res.status(403).json({ error: { code: "FORBIDDEN", message: "Only the host can start this room" }, requestId: req.requestId });
+  if (room.status !== RoomStatus.SCHEDULED) {
+    return res.status(409).json({
+      error: { code: "INVALID_ROOM_STATE", message: "Only scheduled rooms can be started" },
+      requestId: req.requestId,
+    });
+  }
   const updated = await prisma.room.update({ where: { id: room.id }, data: { status: RoomStatus.LIVE, startedAt: new Date() } });
   res.json({ data: updated, requestId: req.requestId });
 });
@@ -151,6 +163,12 @@ roomsRouter.post("/:id/start", requireAuth, async (req, res) => {
 roomsRouter.post("/:id/end", requireAuth, async (req, res) => {
   const room = await prisma.room.findUnique({ where: { id: String(req.params.id) } });
   if (!room || room.hostId !== req.auth!.id) return res.status(403).json({ error: { code: "FORBIDDEN", message: "Only the host can end this room" }, requestId: req.requestId });
+  if (room.status !== RoomStatus.LIVE) {
+    return res.status(409).json({
+      error: { code: "INVALID_ROOM_STATE", message: "Only live rooms can be ended" },
+      requestId: req.requestId,
+    });
+  }
   const updated = await prisma.room.update({ where: { id: room.id }, data: { status: RoomStatus.COMPLETED, endedAt: new Date() } });
   const participants = await prisma.roomParticipant.findMany({ where: { roomId: room.id, role: { not: ParticipantRole.SPECTATOR } } });
   for (const participant of participants) {
