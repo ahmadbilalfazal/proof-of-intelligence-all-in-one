@@ -66,6 +66,43 @@ try {
 
       CREATE UNIQUE INDEX IF NOT EXISTS "RoomInvitation_roomId_email_key"
         ON "RoomInvitation" ("roomId", "email");
+
+      CREATE TABLE IF NOT EXISTS "CompanyJoinRequest" (
+        "id" TEXT NOT NULL,
+        "companyId" TEXT NOT NULL,
+        "userId" TEXT NOT NULL,
+        "status" TEXT NOT NULL DEFAULT 'PENDING',
+        "note" TEXT,
+        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        "reviewedAt" TIMESTAMP(3),
+        CONSTRAINT "CompanyJoinRequest_pkey" PRIMARY KEY ("id")
+      );
+
+      CREATE UNIQUE INDEX IF NOT EXISTS "CompanyJoinRequest_companyId_userId_key"
+        ON "CompanyJoinRequest" ("companyId", "userId");
+
+      CREATE INDEX IF NOT EXISTS "CompanyJoinRequest_companyId_status_createdAt_idx"
+        ON "CompanyJoinRequest" ("companyId", "status", "createdAt");
+
+      DO $
+      BEGIN
+        IF NOT EXISTS (
+          SELECT 1 FROM pg_constraint WHERE conname = 'CompanyJoinRequest_companyId_fkey'
+        ) THEN
+          ALTER TABLE "CompanyJoinRequest"
+            ADD CONSTRAINT "CompanyJoinRequest_companyId_fkey"
+            FOREIGN KEY ("companyId") REFERENCES "Company"("id")
+            ON DELETE CASCADE ON UPDATE CASCADE;
+        END IF;
+        IF NOT EXISTS (
+          SELECT 1 FROM pg_constraint WHERE conname = 'CompanyJoinRequest_userId_fkey'
+        ) THEN
+          ALTER TABLE "CompanyJoinRequest"
+            ADD CONSTRAINT "CompanyJoinRequest_userId_fkey"
+            FOREIGN KEY ("userId") REFERENCES "User"("id")
+            ON DELETE CASCADE ON UPDATE CASCADE;
+        END IF;
+      END $;
     `);
   }
 } finally {

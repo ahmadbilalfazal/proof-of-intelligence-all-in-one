@@ -340,6 +340,18 @@ CREATE TABLE "CompanyMember" (
   CONSTRAINT "CompanyMember_pkey" PRIMARY KEY ("companyId", "userId")
 );
 
+CREATE TABLE "CompanyJoinRequest" (
+  "id" TEXT NOT NULL,
+  "companyId" TEXT NOT NULL,
+  "userId" TEXT NOT NULL,
+  "status" TEXT NOT NULL DEFAULT 'PENDING',
+  "note" TEXT,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "reviewedAt" TIMESTAMP(3),
+  CONSTRAINT "CompanyJoinRequest_pkey" PRIMARY KEY ("id"),
+  CONSTRAINT "CompanyJoinRequest_companyId_userId_key" UNIQUE ("companyId", "userId")
+);
+
 CREATE TABLE "Assessment" (
   "id" TEXT NOT NULL,
   "companyId" TEXT NOT NULL,
@@ -462,6 +474,8 @@ CREATE INDEX "Post_createdAt_idx" ON "Post"("createdAt");
 
 CREATE INDEX "Notification_userId_readAt_createdAt_idx" ON "Notification"("userId", "readAt", "createdAt");
 
+CREATE INDEX "CompanyJoinRequest_companyId_status_createdAt_idx" ON "CompanyJoinRequest"("companyId", "status", "createdAt");
+
 CREATE INDEX "Message_conversationId_createdAt_idx" ON "Message"("conversationId", "createdAt");
 
 CREATE INDEX "AuditLog_createdAt_action_idx" ON "AuditLog"("createdAt", "action");
@@ -533,6 +547,10 @@ ALTER TABLE "Notification" ADD CONSTRAINT "Notification_userId_fkey" FOREIGN KEY
 ALTER TABLE "CompanyMember" ADD CONSTRAINT "CompanyMember_companyId_fkey" FOREIGN KEY ("companyId") REFERENCES "Company"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "CompanyMember" ADD CONSTRAINT "CompanyMember_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "CompanyJoinRequest" ADD CONSTRAINT "CompanyJoinRequest_companyId_fkey" FOREIGN KEY ("companyId") REFERENCES "Company"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "CompanyJoinRequest" ADD CONSTRAINT "CompanyJoinRequest_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "Assessment" ADD CONSTRAINT "Assessment_companyId_fkey" FOREIGN KEY ("companyId") REFERENCES "Company"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 

@@ -127,6 +127,171 @@ companyRouter.get("/profile/:slug", async (req, res) => {
 
 companyRouter.use(requireAuth);
 
+companyRouter.get("/companies/:id/relationship", async (req, res) => {
+  const companyId = String(req.params.id);
+  const [member, request] = await Promise.all([
+    prisma.companyMember.findUnique({
+      where: { companyId_userId: { companyId, userId: req.auth!.id } },
+    }),
+    prisma.companyJoinRequest.findUnique({
+      where: { companyId_userId: { companyId, userId: req.auth!.id } },
+    }),
+  ]);
+
+  res.json({
+    data: {
+      memberRole: member?.role ?? null,
+      joinRequestStatus: request?.status ?? null,
+      canHire: Boolean(member && hiringRoles.has(member.role)),
+      canManage: Boolean(member && managingRoles.has(member.role)),
+    },
+    requestId: req.requestId,
+  });
+});
+
+companyRouter.post("/companies/:id/join-request", async (req, res) => {
+  const companyId = String(req.params.id);
+  const [company, member, account] = await Promise.all([
+    prisma.company.findUnique({ where: { id: companyId }, select: { id: true, name: true } }),
+    prisma.companyMember.findUnique({
+      where: { companyId_userId: { companyId, userId: req.auth!.id } },
+    }),
+    prisma.user.findUnique({
+      where: { id: req.auth!.id },
+      select: { onboardingCompletedAt: true },
+    }),
+  ]);
+
+  if (!company) {
+    return res.status(404).json({
+      error: { code: "COMPANY_NOT_FOUND", message: "Company not found" },
+      requestId: req.requestId,
+    });
+  }
+  if (!account?.onboardingCompletedAt) {
+    return res.status(409).json({
+      error: { code: "PROFILE_REQUIRED", message: "Complete your profile before joining a company" },
+      requestId: req.requestId,
+    });
+  }
+  if (member) {
+    return res.status(409).json({
+      error: { code: "ALREADY_A_MEMBER", message: "You are already part of this company" },
+      requestId: req.requestId,
+    });
+  }
+
+  const note = String(req.body.note ?? "").trim().slice(0, 500) || null;
+  const request = await prisma.companyJoinRequest.upsert({
+    where: { companyId_userId: { companyId, userId: req.auth!.id } },
+    update: { status: "PENDING", note, reviewedAt: null, createdAt: new Date() },
+    create: { companyId, userId: req.auth!.id, note },
+  });
+
+  const managers = await prisma.companyMember.findMany({
+    where: { companyId, role: { in: ["OWNER", "ADMIN"] } },
+    select: { userId: true },
+  });
+  if (managers.length) {
+    await prisma.notification.createMany({
+      data: managers
+        .filter((manager) => manager.userId !== req.auth!.id)
+        .map((manager) => ({
+          userId: manager.userId,
+          type: "COMPANY_JOIN_REQUEST",
+          title: "Company join request",
+          body: `${req.auth!.name} requested to join ${company.name}`,
+          link: "/company",
+        })),
+    });
+  }
+
+  res.status(201).json({ data: request, requestId: req.requestId });
+});
+
+companyRouter.get("/companies/:id/join-requests", async (req, res) => {
+  const companyId = String(req.params.id);
+  if (!(await canManageCompany(req.auth!.id, req.auth!.role, companyId))) {
+    return res.status(403).json({
+      error: { code: "FORBIDDEN", message: "Only company owners and admins can review join requests" },
+      requestId: req.requestId,
+    });
+  }
+
+  const data = await prisma.companyJoinRequest.findMany({
+    where: { companyId, status: "PENDING" },
+    include: {
+      user: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          headline: true,
+          avatarUrl: true,
+          location: true,
+        },
+      },
+    },
+    orderBy: { createdAt: "asc" },
+  });
+
+  res.json({ data, requestId: req.requestId });
+});
+
+companyRouter.post("/companies/:id/join-requests/:requestId/review", async (req, res) => {
+  const companyId = String(req.params.id);
+  if (!(await canManageCompany(req.auth!.id, req.auth!.role, companyId))) {
+    return res.status(403).json({
+      error: { code: "FORBIDDEN", message: "Only company owners and admins can review join requests" },
+      requestId: req.requestId,
+    });
+  }
+
+  const request = await prisma.companyJoinRequest.findFirst({
+    where: { id: String(req.params.requestId), companyId, status: "PENDING" },
+    include: { company: { select: { name: true, slug: true } } },
+  });
+  if (!request) {
+    return res.status(404).json({
+      error: { code: "REQUEST_NOT_FOUND", message: "Join request not found" },
+      requestId: req.requestId,
+    });
+  }
+
+  const approved = Boolean(req.body.approved);
+  await prisma.$transaction(async (tx) => {
+    await tx.companyJoinRequest.update({
+      where: { id: request.id },
+      data: {
+        status: approved ? "APPROVED" : "REJECTED",
+        reviewedAt: new Date(),
+      },
+    });
+
+    if (approved) {
+      await tx.companyMember.upsert({
+        where: { companyId_userId: { companyId, userId: request.userId } },
+        update: {},
+        create: { companyId, userId: request.userId, role: "MEMBER" },
+      });
+    }
+
+    await tx.notification.create({
+      data: {
+        userId: request.userId,
+        type: "COMPANY_JOIN_REVIEW",
+        title: approved ? "Company request approved" : "Company request reviewed",
+        body: approved
+          ? `You are now a member of ${request.company.name} on Proof`
+          : `Your request to join ${request.company.name} was not approved`,
+        link: approved ? "/company" : `/companies/${request.company.slug}`,
+      },
+    });
+  });
+
+  res.status(204).send();
+});
+
 companyRouter.get("/workspace", async (req, res) => {
   const companies = await prisma.company.findMany({
     where: req.auth!.role === "ADMIN" ? {} : { members: { some: { userId: req.auth!.id } } },
@@ -157,27 +322,49 @@ companyRouter.get("/workspace", async (req, res) => {
         take: 10,
         select: { id: true, title: true, status: true, workspacePreset: true, createdAt: true },
       },
+      joinRequests: {
+        where: { status: "PENDING" },
+        include: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              headline: true,
+              avatarUrl: true,
+              location: true,
+            },
+          },
+        },
+        orderBy: { createdAt: "asc" },
+      },
     },
     orderBy: { createdAt: "desc" },
   });
 
   res.json({
-    data: companies.map((company) => ({
-      ...company,
-      viewerRole:
-        company.members.find((item) => item.userId === req.auth!.id)?.role ??
-        (req.auth!.role === "ADMIN" ? "PLATFORM_ADMIN" : null),
-      canHire:
+    data: companies.map((company) => {
+      const canHire =
         req.auth!.role === "ADMIN" ||
         company.members.some(
           (item) => item.userId === req.auth!.id && hiringRoles.has(item.role),
-        ),
-      canManage:
+        );
+      const canManage =
         req.auth!.role === "ADMIN" ||
         company.members.some(
           (item) => item.userId === req.auth!.id && managingRoles.has(item.role),
-        ),
-    })),
+        );
+
+      return {
+        ...company,
+        joinRequests: canManage ? company.joinRequests : [],
+        viewerRole:
+          company.members.find((item) => item.userId === req.auth!.id)?.role ??
+          (req.auth!.role === "ADMIN" ? "PLATFORM_ADMIN" : null),
+        canHire,
+        canManage,
+      };
+    }),
     requestId: req.requestId,
   });
 });

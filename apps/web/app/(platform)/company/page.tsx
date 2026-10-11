@@ -103,6 +103,18 @@ export default function CompanyWorkspace() {
     },
   });
 
+  const reviewJoinRequest = useMutation({
+    mutationFn: (value: { companyId: string; requestId: string; approved: boolean }) =>
+      api.post(
+        `/api/company/companies/${value.companyId}/join-requests/${value.requestId}/review`,
+        { approved: value.approved },
+      ),
+    onSuccess: async () => {
+      setNotice("Company join request reviewed.");
+      await qc.invalidateQueries({ queryKey: ["company-workspace"] });
+    },
+  });
+
   const assessments = useMemo(
     () =>
       workspace.flatMap((company: any) =>
@@ -460,6 +472,47 @@ export default function CompanyWorkspace() {
                 </div>
                 <Link href={`/companies/${company.slug}`} className="btn-secondary !min-h-8 !text-xs">Public profile <ExternalLink size={12} /></Link>
               </div>
+
+              {company.canManage && company.joinRequests?.length > 0 && (
+                <div className="border-b p-4" style={{ borderColor: "var(--line)" }}>
+                  <div className="text-xs font-semibold">Pending join requests</div>
+                  <div className="mt-3 space-y-2">
+                    {company.joinRequests.map((request: any) => (
+                      <div
+                        key={request.id}
+                        className="flex flex-col gap-3 rounded-md border p-3 sm:flex-row sm:items-center sm:justify-between"
+                        style={{ borderColor: "var(--line)" }}
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <Avatar name={request.user.name} src={request.user.avatarUrl} size="sm" />
+                          <div className="min-w-0">
+                            <div className="truncate text-xs font-semibold">{request.user.name}</div>
+                            <div className="mt-0.5 truncate text-[10px] subtle-text">
+                              {request.user.headline || request.user.email}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => reviewJoinRequest.mutate({ companyId: company.id, requestId: request.id, approved: false })}
+                            className="btn-secondary !min-h-8 !px-2.5 !text-[11px]"
+                          >
+                            Reject
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => reviewJoinRequest.mutate({ companyId: company.id, requestId: request.id, approved: true })}
+                            className="btn-primary !min-h-8 !px-2.5 !text-[11px]"
+                          >
+                            Approve
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div className="grid lg:grid-cols-[1fr_330px]">
                 <div>

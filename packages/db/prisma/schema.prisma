@@ -116,6 +116,7 @@ model User {
   notifications         Notification[]
   verificationRequests  VerificationRequest[]
   companiesManaged      CompanyMember[]
+  companyJoinRequests   CompanyJoinRequest[]
   assessmentInvites     AssessmentInvite[]
   auditLogs             AuditLog[]
   badges                UserBadge[]
@@ -447,6 +448,7 @@ model Company {
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
   members       CompanyMember[]
+  joinRequests  CompanyJoinRequest[]
   assessments   Assessment[]
   rooms         Room[]
 }
@@ -459,6 +461,21 @@ model CompanyMember {
   user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([companyId, userId])
+}
+
+model CompanyJoinRequest {
+  id         String   @id @default(cuid())
+  companyId  String
+  userId     String
+  status     String   @default("PENDING")
+  note       String?
+  createdAt  DateTime @default(now())
+  reviewedAt DateTime?
+  company    Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, userId])
+  @@index([companyId, status, createdAt])
 }
 
 model Assessment {

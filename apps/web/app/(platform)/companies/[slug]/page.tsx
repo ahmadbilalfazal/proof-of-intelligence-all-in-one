@@ -11,6 +11,7 @@ import {
   ExternalLink,
   MapPin,
   Pencil,
+  UserPlus,
   Users,
   X,
 } from "lucide-react";
@@ -37,6 +38,12 @@ export default function CompanyProfilePage() {
   const { data: company } = useQuery({
     queryKey: ["company-profile", slug],
     queryFn: () => api.get<any>(`/api/company/profile/${slug}`),
+  });
+
+  const { data: relationship } = useQuery({
+    queryKey: ["company-relationship", company?.id],
+    queryFn: () => api.get<any>(`/api/company/companies/${company.id}/relationship`),
+    enabled: Boolean(company?.id),
   });
 
   const { data: workspace = [] } = useQuery({
@@ -86,6 +93,13 @@ export default function CompanyProfilePage() {
     },
   });
 
+  const requestJoin = useMutation({
+    mutationFn: () => api.post(`/api/company/companies/${company.id}/join-request`, {}),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["company-relationship", company.id] });
+    },
+  });
+
   function submit(event: FormEvent) {
     event.preventDefault();
     save.mutate();
@@ -125,10 +139,23 @@ export default function CompanyProfilePage() {
                   <Pencil size={14} /> Edit company
                 </button>
               )}
-              {mine && (
+              {mine ? (
                 <Link href="/company" className="btn-primary">
                   <Building2 size={15} /> Open workspace
                 </Link>
+              ) : relationship?.joinRequestStatus === "PENDING" ? (
+                <button type="button" className="btn-secondary" disabled>
+                  Request pending
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => requestJoin.mutate()}
+                  disabled={requestJoin.isPending}
+                  className="btn-primary"
+                >
+                  <UserPlus size={15} /> {requestJoin.isPending ? "Requesting…" : "Request to join"}
+                </button>
               )}
             </div>
           </div>
