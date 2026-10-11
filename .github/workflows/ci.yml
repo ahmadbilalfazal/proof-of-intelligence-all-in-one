@@ -61,6 +61,36 @@ jobs:
       - run: cp .env.example .env
       - run: docker compose config --quiet
       - run: docker compose build api worker sandbox web
+      - name: Full stack smoke test
+        run: |
+          docker compose up -d --no-build
+          ready=0
+          for i in $(seq 1 90); do
+            if curl --silent --fail --max-time 3 http://127.0.0.1:4000/health >/dev/null \
+              && curl --silent --fail --max-time 3 http://127.0.0.1:3000 >/dev/null \
+              && curl --silent --fail --max-time 3 http://127.0.0.1:4002/health >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" -ne 1 ]; then
+            docker compose ps -a
+            docker compose logs --tail 200 api web sandbox db-init worker
+            exit 1
+          fi
+
+          login_status=$(curl --silent --show-error --max-time 15 \
+            --output /tmp/proof-login.json \
+            --write-out "%{http_code}" \
+            --header "Content-Type: application/json" \
+            --data '{"email":"admin@poi.local","password":"AdminPass123!"}' \
+            http://127.0.0.1:3000/api/auth/login)
+          test "$login_status" = "200"
+          grep -q '"accessToken"' /tmp/proof-login.json
+      - name: Stop Proof stack
+        if: always()
+        run: docker compose down -v --remove-orphans
       - name: Dependency audit
         continue-on-error: true
         run: npm audit --audit-level=high
