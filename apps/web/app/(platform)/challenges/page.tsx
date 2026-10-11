@@ -4,9 +4,12 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, CalendarDays } from "lucide-react";
 import { api } from "@/lib/api";
+import { useAuth } from "@/components/auth-provider";
 import { Badge, Empty, PageHeader } from "@/components/ui";
 
 export default function Challenges() {
+  const { user } = useAuth();
+  const canCreateSessions = Boolean(user && ["RECRUITER", "COMPANY_ADMIN", "MODERATOR", "ADMIN"].includes(user.role));
   const { data = [] } = useQuery({
     queryKey: ["challenges"],
     queryFn: () => api.get<any[]>("/api/challenges"),
@@ -36,12 +39,14 @@ export default function Challenges() {
                   <Badge>{challenge.difficulty}</Badge>
                 </div>
                 <p className="mt-1.5 line-clamp-2 max-w-2xl text-xs leading-5 subtle-text">{challenge.description}</p>
-                <Link
-                  href={`/rooms?challenge=${challenge.id}`}
-                  className="mt-3 inline-flex items-center gap-1 text-xs link-blue"
-                >
-                  Start a room <ArrowRight size={12} />
-                </Link>
+                {canCreateSessions && (
+                  <Link
+                    href={`/rooms?challenge=${challenge.id}`}
+                    className="mt-3 inline-flex items-center gap-1 text-xs link-blue"
+                  >
+                    Create private session <ArrowRight size={12} />
+                  </Link>
+                )}
               </div>
               <div className="text-xs">
                 <div className="font-medium">{challenge.category}</div>

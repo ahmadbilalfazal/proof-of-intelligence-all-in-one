@@ -34,10 +34,14 @@ type Room = {
   description: string;
   type: string;
   status: string;
+  industry: string;
+  workspacePreset: string;
+  enabledTools: string[];
   capacity: number;
   allowSpectators: boolean;
   host: { id: string; name: string };
   participants: Array<{ role: string; recordingConsent: boolean; user: { id: string; name: string; avatarUrl: string | null } }>;
+  viewer?: { participantRole: string | null; invited: boolean };
 };
 type Chat = { id: string; userId: string; name: string; text: string; at: string };
 type DrawPath = { id: string; userId: string; points: Array<[number, number]> };
@@ -200,7 +204,7 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
   const [socketError, setSocketError] = useState("");
   const [accessCode, setAccessCode] = useState("");
   const [asSpectator, setAsSpectator] = useState(false);
-  const [active, setActive] = useState<"code" | "notes" | "whiteboard">("code");
+  const [active, setActive] = useState<"code" | "notes" | "whiteboard">("notes");
   const [language, setLanguage] = useState("typescript");
   const [code, setCode] = useState(starters.typescript.value);
   const [notes, setNotes] = useState("");
@@ -219,6 +223,19 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
     const timer = setInterval(() => setSeconds((value) => Math.max(0, value - 1)), 1000);
     return () => clearInterval(timer);
   }, [room?.status]);
+  useEffect(() => {
+    if (!room) return;
+    const tools = room.enabledTools ?? [];
+    const allowed =
+      active === "code" ? tools.includes("CODE") :
+      active === "whiteboard" ? tools.includes("WHITEBOARD") :
+      tools.includes("NOTES");
+    if (allowed) return;
+    if (tools.includes("NOTES")) setActive("notes");
+    else if (tools.includes("WHITEBOARD")) setActive("whiteboard");
+    else if (tools.includes("CODE")) setActive("code");
+  }, [active, room]);
+
 
   useEffect(() => {
     if (room && user && room.participants.some((participant) => participant.user.id === user.id)) setJoined(true);
@@ -443,14 +460,16 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
                     />
                   </div>
                 )}
-                <label className="mt-4 flex items-center gap-2 text-xs subtle-text">
-                  <input
-                    type="checkbox"
-                    checked={asSpectator}
-                    onChange={(event) => setAsSpectator(event.target.checked)}
-                  />
-                  Join as spectator
-                </label>
+                {room.allowSpectators && (
+                  <label className="mt-4 flex items-center gap-2 text-xs subtle-text">
+                    <input
+                      type="checkbox"
+                      checked={asSpectator}
+                      onChange={(event) => setAsSpectator(event.target.checked)}
+                    />
+                    Join as spectator
+                  </label>
+                )}
                 {joinError && <div className="form-error mt-4">{joinError}</div>}
                 <button onClick={join} className="btn-primary mt-5 w-full">Join room</button>
               </>
@@ -463,9 +482,9 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
 
   const timer = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
   const workspaceTabs: Array<{ value: typeof active; Icon: LucideIcon; label: string }> = [
-    { value: "code", Icon: Code2, label: "Code" },
-    { value: "notes", Icon: FileText, label: "Notes" },
-    { value: "whiteboard", Icon: Palette, label: "Whiteboard" },
+    ...(room.enabledTools.includes("CODE") ? [{ value: "code" as const, Icon: Code2, label: "Code" }] : []),
+    ...(room.enabledTools.includes("NOTES") ? [{ value: "notes" as const, Icon: FileText, label: "Notes" }] : []),
+    ...(room.enabledTools.includes("WHITEBOARD") ? [{ value: "whiteboard" as const, Icon: Palette, label: "Whiteboard" }] : []),
   ];
   const currentParticipant = room.participants.find((participant) => participant.user.id === user.id);
   const live = room.status === "LIVE";
@@ -479,7 +498,7 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
           <span className={live ? "room-live-dot" : "h-2 w-2 rounded-full bg-[#58616c]"} />
           <div className="min-w-0">
             <strong>{room.title}</strong>
-            <small>{room.type.replaceAll("_", " ")} · {room.status}</small>
+            <small>{room.industry} · {room.workspacePreset.replaceAll("_", " ")} · {room.status}</small>
           </div>
         </div>
 
@@ -512,22 +531,26 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
             </>
           )}
 
-          <button
-            type="button"
-            onClick={() => void toggleRecordingConsent()}
-            className={cn("room-action", currentParticipant?.recordingConsent && "room-action-active")}
-          >
-            Record {currentParticipant?.recordingConsent ? "allowed" : "off"}
-          </button>
-          <button type="button" disabled={!live} onClick={() => void media.toggleMic()} className={cn("room-icon-action", media.micOn && "room-action-active")}>
-            {media.micOn ? <Mic size={14} /> : <MicOff size={14} />}
-          </button>
-          <button type="button" disabled={!live} onClick={() => void media.toggleCamera()} className={cn("room-icon-action", media.cameraOn && "room-action-active")}>
-            {media.cameraOn ? <Video size={14} /> : <VideoOff size={14} />}
-          </button>
-          <button type="button" disabled={!live} onClick={() => void media.shareScreen()} className="room-icon-action" title="Share screen">
-            <MonitorUp size={14} />
-          </button>
+          {room.enabledTools.includes("VIDEO") && (
+            <>
+              <button
+                type="button"
+                onClick={() => void toggleRecordingConsent()}
+                className={cn("room-action", currentParticipant?.recordingConsent && "room-action-active")}
+              >
+                Record {currentParticipant?.recordingConsent ? "allowed" : "off"}
+              </button>
+              <button type="button" disabled={!live} onClick={() => void media.toggleMic()} className={cn("room-icon-action", media.micOn && "room-action-active")}>
+                {media.micOn ? <Mic size={14} /> : <MicOff size={14} />}
+              </button>
+              <button type="button" disabled={!live} onClick={() => void media.toggleCamera()} className={cn("room-icon-action", media.cameraOn && "room-action-active")}>
+                {media.cameraOn ? <Video size={14} /> : <VideoOff size={14} />}
+              </button>
+              <button type="button" disabled={!live} onClick={() => void media.shareScreen()} className="room-icon-action" title="Share screen">
+                <MonitorUp size={14} />
+              </button>
+            </>
+          )}
         </div>
       </header>
 
@@ -674,26 +697,28 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
         </main>
 
         <aside className="room-side">
-          <div className="room-side-section">
-            <div className="room-side-heading">
-              <span className="flex items-center gap-1.5"><Camera size={12} /> Live media</span>
-              <button
-                type="button"
-                disabled={!live}
-                onClick={() => void media.startCamera()}
-                className="normal-case tracking-normal text-[9px]"
-                style={{ color: "var(--room-accent)" }}
-              >
-                Enable
-              </button>
+          {room.enabledTools.includes("VIDEO") && (
+            <div className="room-side-section">
+              <div className="room-side-heading">
+                <span className="flex items-center gap-1.5"><Camera size={12} /> Live media</span>
+                <button
+                  type="button"
+                  disabled={!live}
+                  onClick={() => void media.startCamera()}
+                  className="normal-case tracking-normal text-[9px]"
+                  style={{ color: "var(--room-accent)" }}
+                >
+                  Enable
+                </button>
+              </div>
+              <div className="room-video-grid">
+                <video ref={media.localVideo} autoPlay muted playsInline />
+                {Object.entries(media.remoteStreams).slice(0, 3).map(([id, stream]) => (
+                  <RemoteVideo key={id} stream={stream} />
+                ))}
+              </div>
             </div>
-            <div className="room-video-grid">
-              <video ref={media.localVideo} autoPlay muted playsInline />
-              {Object.entries(media.remoteStreams).slice(0, 3).map(([id, stream]) => (
-                <RemoteVideo key={id} stream={stream} />
-              ))}
-            </div>
-          </div>
+          )}
 
           <div className="room-side-section">
             <div className="room-side-heading">
@@ -711,36 +736,44 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
             </div>
           </div>
 
-          <div className="room-chat-list">
-            {chat.length ? chat.map((item) => (
-              <div key={item.id} className="room-chat-message">
-                <div className="room-chat-meta">
-                  <strong>{item.name}</strong>
-                  <time>{new Date(item.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
-                </div>
-                <p>{item.text}</p>
+          {room.enabledTools.includes("CHAT") ? (
+            <>
+              <div className="room-chat-list">
+                {chat.length ? chat.map((item) => (
+                  <div key={item.id} className="room-chat-message">
+                    <div className="room-chat-meta">
+                      <strong>{item.name}</strong>
+                      <time>{new Date(item.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
+                    </div>
+                    <p>{item.text}</p>
+                  </div>
+                )) : (
+                  <div className="pt-4 text-center text-[10px]" style={{ color: "var(--room-muted)" }}>
+                    Chat messages from this session appear here.
+                  </div>
+                )}
               </div>
-            )) : (
-              <div className="pt-4 text-center text-[10px]" style={{ color: "var(--room-muted)" }}>
-                Chat messages from this session appear here.
-              </div>
-            )}
-          </div>
 
-          <div className="room-composer">
-            {socketError && <div className="room-alert mb-2 !border !text-[9px]">{socketError}</div>}
-            <form onSubmit={sendChat}>
-              <input
-                disabled={!live || !socketReady}
-                placeholder={live ? (socketReady ? "Message the room" : "Connecting…") : "Room is not live"}
-                value={message}
-                onChange={(event) => setMessage(event.target.value)}
-              />
-              <button type="submit" disabled={!live || !socketReady || !message.trim()} aria-label="Send message">
-                <Send size={13} />
-              </button>
-            </form>
-          </div>
+              <div className="room-composer">
+                {socketError && <div className="room-alert mb-2 !border !text-[9px]">{socketError}</div>}
+                <form onSubmit={sendChat}>
+                  <input
+                    disabled={!live || !socketReady}
+                    placeholder={live ? (socketReady ? "Message the session" : "Connecting…") : "Session is not live"}
+                    value={message}
+                    onChange={(event) => setMessage(event.target.value)}
+                  />
+                  <button type="submit" disabled={!live || !socketReady || !message.trim()} aria-label="Send message">
+                    <Send size={13} />
+                  </button>
+                </form>
+              </div>
+            </>
+          ) : (
+            <div className="room-chat-list">
+              {socketError && <div className="room-alert !border !text-[9px]">{socketError}</div>}
+            </div>
+          )}
         </aside>
       </div>
     </div>

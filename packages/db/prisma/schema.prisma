@@ -241,8 +241,11 @@ model Room {
   hostId           String
   challengeId      String?
   accessCodeHash   String?
+  industry         String            @default("General")
+  workspacePreset  String            @default("GENERAL")
+  enabledTools     Json?
   capacity         Int               @default(12)
-  allowSpectators  Boolean           @default(true)
+  allowSpectators  Boolean           @default(false)
   startedAt        DateTime?
   endedAt          DateTime?
   createdAt        DateTime          @default(now())
@@ -283,6 +286,7 @@ model RoomInvitation {
   acceptedAt DateTime?
   room       Room      @relation(fields: [roomId], references: [id], onDelete: Cascade)
 
+  @@unique([roomId, email])
   @@index([email, expiresAt])
 }
 

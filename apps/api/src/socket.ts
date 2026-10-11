@@ -81,11 +81,26 @@ export function configureSocket(server: HttpServer) {
       if (!roomId || !parsed.success) return ack({ ok: false, error: "Invalid room event" });
       const participant = await prisma.roomParticipant.findUnique({
         where: { roomId_userId: { roomId, userId: user.id } },
-        include: { room: { select: { status: true } } },
+        include: { room: { select: { status: true, enabledTools: true } } },
       });
-      if (!participant || participant.leftAt || !joinedRooms.has(roomId)) return ack({ ok: false, error: "You are not an active room participant" });
-      if (participant.room.status !== "LIVE") return ack({ ok: false, error: "Room evidence can only be changed while the room is live" });
-      if (participant.role === ParticipantRole.SPECTATOR && !["CHAT", "REACTION", "CURSOR"].includes(parsed.data.type)) return ack({ ok: false, error: "Spectators cannot modify collaborative artifacts" });
+      if (!participant || participant.leftAt || !joinedRooms.has(roomId)) return ack({ ok: false, error: "You are not an active session participant" });
+      if (participant.room.status !== "LIVE") return ack({ ok: false, error: "Session evidence can only be changed while the session is live" });
+
+      const tools = Array.isArray(participant.room.enabledTools)
+        ? participant.room.enabledTools.filter((item): item is string => typeof item === "string")
+        : ["VIDEO", "CHAT", "NOTES", "WHITEBOARD", "CODE"];
+      const requiredTool: Record<string, string | undefined> = {
+        CHAT: "CHAT",
+        CODE_UPDATE: "CODE",
+        NOTES_UPDATE: "NOTES",
+        WHITEBOARD: "WHITEBOARD",
+      };
+      const tool = requiredTool[parsed.data.type];
+      if (tool && !tools.includes(tool)) return ack({ ok: false, error: `${tool.toLowerCase()} is not enabled for this session` });
+
+      if (participant.role === ParticipantRole.SPECTATOR && !["CHAT", "REACTION", "CURSOR"].includes(parsed.data.type)) {
+        return ack({ ok: false, error: "Spectators cannot modify collaborative artifacts" });
+      }
       const existing = await prisma.roomEvent.findUnique({ where: { roomId_operationId: { roomId, operationId: parsed.data.operationId } } });
       if (existing) return ack({ ok: true, data: { sequence: existing.sequence.toString(), duplicate: true } });
       try {
@@ -111,12 +126,16 @@ export function configureSocket(server: HttpServer) {
       const [sender, target] = await Promise.all([
         prisma.roomParticipant.findUnique({
           where: { roomId_userId: { roomId: payload.roomId, userId: user.id } },
-          include: { room: { select: { status: true } } },
+          include: { room: { select: { status: true, enabledTools: true } } },
         }),
         prisma.roomParticipant.findUnique({ where: { roomId_userId: { roomId: payload.roomId, userId: payload.targetUserId } } }),
       ]);
-      if (!sender || !target || sender.leftAt || target.leftAt || !joinedRooms.has(payload.roomId)) return ack?.({ ok: false, error: "Both users must be active in the same room" });
-      if (sender.room.status !== "LIVE") return ack?.({ ok: false, error: "Live media is only available while the room is running" });
+      if (!sender || !target || sender.leftAt || target.leftAt || !joinedRooms.has(payload.roomId)) return ack?.({ ok: false, error: "Both users must be active in the same session" });
+      if (sender.room.status !== "LIVE") return ack?.({ ok: false, error: "Live media is only available while the session is running" });
+      const mediaTools = Array.isArray(sender.room.enabledTools)
+        ? sender.room.enabledTools.filter((item): item is string => typeof item === "string")
+        : ["VIDEO", "CHAT", "NOTES", "WHITEBOARD", "CODE"];
+      if (!mediaTools.includes("VIDEO")) return ack?.({ ok: false, error: "Video is not enabled for this session" });
       io.to(`user:${payload.targetUserId}`).emit("media:signal", {
         roomId: payload.roomId,
         fromUserId: user.id,

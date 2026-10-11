@@ -158,8 +158,11 @@ CREATE TABLE "Room" (
   "hostId" TEXT NOT NULL,
   "challengeId" TEXT,
   "accessCodeHash" TEXT,
+  "industry" TEXT NOT NULL DEFAULT 'General',
+  "workspacePreset" TEXT NOT NULL DEFAULT 'GENERAL',
+  "enabledTools" JSONB,
   "capacity" INTEGER NOT NULL DEFAULT 12,
-  "allowSpectators" BOOLEAN NOT NULL DEFAULT TRUE,
+  "allowSpectators" BOOLEAN NOT NULL DEFAULT FALSE,
   "startedAt" TIMESTAMP(3),
   "endedAt" TIMESTAMP(3),
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -187,7 +190,8 @@ CREATE TABLE "RoomInvitation" (
   "expiresAt" TIMESTAMP(3) NOT NULL,
   "acceptedAt" TIMESTAMP(3),
   CONSTRAINT "RoomInvitation_pkey" PRIMARY KEY ("id"),
-  CONSTRAINT "RoomInvitation_tokenHash_key" UNIQUE ("tokenHash")
+  CONSTRAINT "RoomInvitation_tokenHash_key" UNIQUE ("tokenHash"),
+  CONSTRAINT "RoomInvitation_roomId_email_key" UNIQUE ("roomId", "email")
 );
 
 CREATE TABLE "RoomEvent" (

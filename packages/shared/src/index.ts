@@ -2,6 +2,8 @@ import { z } from "zod";
 
 export const USER_ROLES = ["USER", "RECRUITER", "COMPANY_ADMIN", "MODERATOR", "ADMIN"] as const;
 export const ROOM_TYPES = ["PUBLIC", "PRIVATE", "INVITE_ONLY", "TOURNAMENT", "COMPANY_ASSESSMENT", "CLASSROOM", "RESEARCH"] as const;
+export const WORKSPACE_PRESETS = ["GENERAL", "SOFTWARE_ENGINEERING", "DATA_ANALYSIS", "DESIGN_REVIEW", "BUSINESS_CASE", "HR_INTERVIEW", "SALES_INTERVIEW", "RESEARCH", "CUSTOM"] as const;
+export const ROOM_TOOLS = ["VIDEO", "CHAT", "NOTES", "WHITEBOARD", "CODE"] as const;
 export const METRIC_KEYS = [
   "problemSolving", "logicalThinking", "creativity", "leadership", "communication",
   "consistency", "adaptability", "accuracy", "efficiency", "learningSpeed", "pressureHandling"
@@ -9,6 +11,8 @@ export const METRIC_KEYS = [
 
 export type UserRole = typeof USER_ROLES[number];
 export type RoomType = typeof ROOM_TYPES[number];
+export type WorkspacePreset = typeof WORKSPACE_PRESETS[number];
+export type RoomTool = typeof ROOM_TOOLS[number];
 export type MetricKey = typeof METRIC_KEYS[number];
 
 export const registerSchema = z.object({
@@ -37,13 +41,22 @@ export const profileSchema = z.object({
 export const createRoomSchema = z.object({
   title: z.string().trim().min(3).max(120),
   description: z.string().trim().max(2000).optional().default(""),
-  type: z.enum(ROOM_TYPES),
+  type: z.enum(["INVITE_ONLY", "COMPANY_ASSESSMENT"]).default("INVITE_ONLY"),
+  industry: z.string().trim().min(2).max(80).default("General"),
+  workspacePreset: z.enum(WORKSPACE_PRESETS).default("GENERAL"),
+  enabledTools: z.array(z.enum(ROOM_TOOLS)).min(1).max(5),
   capacity: z.number().int().min(2).max(200).default(12),
-  allowSpectators: z.boolean().default(true),
-  accessCode: z.string().min(6).max(64).optional(),
-  challengeId: z.string().cuid().optional()
+  allowSpectators: z.boolean().default(false),
+  challengeId: z.string().cuid().optional(),
+  invitedEmails: z.array(z.string().email().transform((value) => value.toLowerCase())).min(1).max(50)
 }).superRefine((value, context) => {
-  if (value.type === "PRIVATE" && !value.accessCode) context.addIssue({code: z.ZodIssueCode.custom, path: ["accessCode"], message: "Private rooms require an access code"});
+  if (!value.enabledTools.some((tool) => ["NOTES", "WHITEBOARD", "CODE"].includes(tool))) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["enabledTools"],
+      message: "A session needs at least one working surface: notes, whiteboard, or code"
+    });
+  }
 });
 
 export const joinRoomSchema = z.object({

@@ -97,6 +97,7 @@ export default function Dashboard() {
   const history = [...(user.metricSnapshots ?? [])].slice(0, 10).reverse() as ScorePoint[];
   const reports = user.reports ?? [];
   const sessions = user.roomParticipants ?? [];
+  const canCreateSessions = ["RECRUITER", "COMPANY_ADMIN", "MODERATOR", "ADMIN"].includes(user.role);
   const upcomingRooms = rooms.filter((room: any) => room.status !== "COMPLETED").slice(0, 4);
 
   return (
@@ -105,9 +106,11 @@ export default function Dashboard() {
         title="Home"
         description="Your profile, work, and professional activity in one place."
         action={
-          <Link href="/rooms" className="btn-primary">
-            <Plus size={15} /> Start a room
-          </Link>
+          canCreateSessions ? (
+            <Link href="/rooms" className="btn-primary">
+              <Plus size={15} /> New session
+            </Link>
+          ) : undefined
         }
       />
 
@@ -137,10 +140,12 @@ export default function Dashboard() {
 
           <section className="section-card">
             <div className="section-card-header"><h2>Shortcuts</h2></div>
-            <Link href="/rooms" className="list-row">
-              <span className="flex items-center gap-2 text-xs"><Video size={15} className="subtle-text" /> Rooms</span>
-              <ChevronRight size={14} className="subtle-text" />
-            </Link>
+            {canCreateSessions && (
+              <Link href="/rooms" className="list-row">
+                <span className="flex items-center gap-2 text-xs"><Video size={15} className="subtle-text" /> Sessions</span>
+                <ChevronRight size={14} className="subtle-text" />
+              </Link>
+            )}
             <Link href="/feed" className="list-row">
               <span className="flex items-center gap-2 text-xs"><MessageSquare size={15} className="subtle-text" /> Network</span>
               <ChevronRight size={14} className="subtle-text" />
@@ -188,8 +193,8 @@ export default function Dashboard() {
           <section className="section-card">
             <SectionHeader
               title="Recent reports"
-              description="Feedback from completed rooms."
-              action={<Link href="/rooms" className="text-xs link-blue">All rooms</Link>}
+              description="Feedback from completed Proof Sessions."
+              action={rooms.length ? <Link href="/rooms" className="text-xs link-blue">Your sessions</Link> : undefined}
             />
             {reports.length ? (
               reports.slice(0, 5).map((report: any) => (
@@ -209,7 +214,7 @@ export default function Dashboard() {
 
         <aside className="space-y-4">
           <section className="section-card">
-            <SectionHeader title="Rooms" action={<Link href="/rooms" className="text-xs link-blue">See all</Link>} />
+            <SectionHeader title="Proof Sessions" action={rooms.length ? <Link href="/rooms" className="text-xs link-blue">See all</Link> : undefined} />
             {upcomingRooms.length ? (
               upcomingRooms.map((room: any) => (
                 <Link href={`/rooms/${room.id}`} key={room.id} className="list-row">
@@ -221,7 +226,7 @@ export default function Dashboard() {
                 </Link>
               ))
             ) : (
-              <div className="p-4 text-xs subtle-text">No open rooms right now.</div>
+              <div className="p-4 text-xs subtle-text">No active session invitations right now.</div>
             )}
           </section>
 

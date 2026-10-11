@@ -25,10 +25,9 @@ import { useAuth } from "./auth-provider";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
 
-const primaryNav = [
+const memberNav = [
   { href: "/dashboard", label: "Home", icon: Home },
   { href: "/feed", label: "Network", icon: Users },
-  { href: "/rooms", label: "Rooms", icon: Video },
   { href: "/challenges", label: "Challenges", icon: Compass },
   { href: "/messages", label: "Messages", icon: MessageSquare },
 ];
@@ -71,10 +70,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
+  const canCreateSessions = ["RECRUITER", "COMPANY_ADMIN", "MODERATOR", "ADMIN"].includes(user.role);
   const companyAccess = ["RECRUITER", "COMPANY_ADMIN", "ADMIN"].includes(user.role);
-  const nav = companyAccess
-    ? [...primaryNav, { href: "/company", label: "Talent", icon: BriefcaseBusiness }]
-    : primaryNav;
+  const nav = [
+    ...memberNav,
+    ...(canCreateSessions ? [{ href: "/rooms", label: "Sessions", icon: Video }] : []),
+    ...(companyAccess ? [{ href: "/company", label: "Talent", icon: BriefcaseBusiness }] : []),
+  ];
   const unread = notifications.filter((item) => !item.readAt).length;
   const active = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
@@ -129,10 +131,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
 
           <div className="app-user-zone">
-            <Link href="/rooms" className="new-room-button">
-              <Plus size={16} />
-              <span>New room</span>
-            </Link>
+            {canCreateSessions && (
+              <Link href="/rooms" className="new-room-button">
+                <Plus size={16} />
+                <span>New session</span>
+              </Link>
+            )}
 
             <div className="header-menu-wrap">
               <button
@@ -237,7 +241,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </main>
 
       <nav className="mobile-nav" aria-label="Mobile navigation">
-        {primaryNav.map((item) => (
+        {memberNav.map((item) => (
           <Link
             key={item.href}
             href={item.href}
