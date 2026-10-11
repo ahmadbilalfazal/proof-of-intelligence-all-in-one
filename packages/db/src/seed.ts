@@ -111,28 +111,67 @@ export async function seedDatabase(): Promise<void> {
   for(const c of challenges) { const { days, ...challenge } = c; await prisma.challenge.upsert({where:{id:c.id},update:{...challenge,startsAt:ago(2),endsAt:ahead(days)},create:{...challenge,startsAt:ago(2),endsAt:ahead(days)}}); }
 
   const rooms=[
-    {id:"room-live-rate",title:"Global rate limiting: failure modes",description:"A live architecture review focused on fairness, regional partitions, and recovery semantics.",type:RoomType.INVITE_ONLY,status:RoomStatus.LIVE,hostId:"demo-idris",challengeId:"seed-distributed-rate-limiter",industry:"Software & Technology",workspacePreset:"SOFTWARE_ENGINEERING",enabledTools:["VIDEO","CHAT","NOTES","WHITEBOARD","CODE"],capacity:8,allowSpectators:false,startedAt:ago(0,1),endedAt:null},
-    {id:"room-live-agent",title:"Agent recovery red-team",description:"Participants break and recover a tool-using agent while explaining evidence and intervention choices.",type:RoomType.INVITE_ONLY,status:RoomStatus.LIVE,hostId:"demo-maya",challengeId:"seed-agent-recovery",industry:"Research",workspacePreset:"RESEARCH",enabledTools:["VIDEO","CHAT","NOTES","WHITEBOARD","CODE"],capacity:10,allowSpectators:false,startedAt:ago(0,2),endedAt:null},
-    {id:"room-live-design",title:"Trust interface critique",description:"A cross-functional critique of uncertainty, consent, and user control in an AI decision workflow.",type:RoomType.INVITE_ONLY,status:RoomStatus.LIVE,hostId:"demo-sofia",challengeId:"seed-design-trust",industry:"Design",workspacePreset:"DESIGN_REVIEW",enabledTools:["VIDEO","CHAT","NOTES","WHITEBOARD"],capacity:6,allowSpectators:false,startedAt:ago(0,1),endedAt:null},
-    {id:"room-scheduled-security",title:"Zero-trust incident simulation",description:"Timed incident command session with rotating leadership and hidden fault injection.",type:RoomType.INVITE_ONLY,status:RoomStatus.SCHEDULED,hostId:"demo-kenji",challengeId:"seed-zero-trust",industry:"Cybersecurity",workspacePreset:"SOFTWARE_ENGINEERING",enabledTools:["VIDEO","CHAT","NOTES","WHITEBOARD","CODE"],capacity:12,allowSpectators:false,startedAt:ahead(1),endedAt:null},
-    {id:"room-scheduled-math",title:"Proof sprint: invariants",description:"A collaborative mathematics session focused on concise derivations and counterexample handling.",type:RoomType.INVITE_ONLY,status:RoomStatus.SCHEDULED,hostId:"demo-lena",challengeId:"seed-proof-geometry",industry:"Mathematics",workspacePreset:"RESEARCH",enabledTools:["VIDEO","CHAT","NOTES","WHITEBOARD"],capacity:16,allowSpectators:false,startedAt:ahead(2),endedAt:null},
-    {id:"room-completed-debug",title:"Production debug relay",description:"A completed debugging session with parallel investigation and shared hypothesis tracking.",type:RoomType.INVITE_ONLY,status:RoomStatus.COMPLETED,hostId:"demo-idris",challengeId:"seed-collab-debug",industry:"Software & Technology",workspacePreset:"SOFTWARE_ENGINEERING",enabledTools:["VIDEO","CHAT","NOTES","WHITEBOARD","CODE"],capacity:8,allowSpectators:false,startedAt:ago(4,2),endedAt:ago(4,1)},
-    {id:"room-completed-strategy",title:"Emerging market launch decision",description:"A completed strategy session balancing runway, regulation, distribution, and competitive response.",type:RoomType.INVITE_ONLY,status:RoomStatus.COMPLETED,hostId:"demo-omar",challengeId:"seed-market-entry",industry:"Business & Consulting",workspacePreset:"BUSINESS_CASE",enabledTools:["VIDEO","CHAT","NOTES","WHITEBOARD"],capacity:7,allowSpectators:false,startedAt:ago(11,2),endedAt:ago(11,1)},
-    {id:"room-completed-ai",title:"Multimodal evaluation design",description:"Research session comparing evaluation validity, cost, and human review burden.",type:RoomType.INVITE_ONLY,status:RoomStatus.COMPLETED,hostId:"demo-aisha",challengeId:"seed-agent-recovery",industry:"Research",workspacePreset:"RESEARCH",enabledTools:["VIDEO","CHAT","NOTES","WHITEBOARD"],capacity:9,allowSpectators:false,startedAt:ago(19,2),endedAt:ago(19,1)},
+    {id:"room-live-rate",title:"Global rate limiting: failure modes",description:"A live architecture review focused on fairness, regional partitions, and recovery semantics.",type:RoomType.INVITE_ONLY,status:RoomStatus.LIVE,hostId:"demo-nora",challengeId:"seed-distributed-rate-limiter",industry:"Software & Technology",workspacePreset:"SOFTWARE_ENGINEERING",enabledTools:["VIDEO","CHAT","NOTES","WHITEBOARD","CODE"],capacity:8,allowSpectators:false,startedAt:ago(0,1),endedAt:null},
+    {id:"room-live-agent",title:"Agent recovery red-team",description:"Participants break and recover a tool-using agent while explaining evidence and intervention choices.",type:RoomType.INVITE_ONLY,status:RoomStatus.LIVE,hostId:"demo-alex",challengeId:"seed-agent-recovery",industry:"Research",workspacePreset:"RESEARCH",enabledTools:["VIDEO","CHAT","NOTES","WHITEBOARD","CODE"],capacity:10,allowSpectators:false,startedAt:ago(0,2),endedAt:null},
+    {id:"room-live-design",title:"Trust interface critique",description:"A cross-functional critique of uncertainty, consent, and user control in an AI decision workflow.",type:RoomType.INVITE_ONLY,status:RoomStatus.LIVE,hostId:"demo-nora",challengeId:"seed-design-trust",industry:"Design",workspacePreset:"DESIGN_REVIEW",enabledTools:["VIDEO","CHAT","NOTES","WHITEBOARD"],capacity:6,allowSpectators:false,startedAt:ago(0,1),endedAt:null},
+    {id:"room-scheduled-security",title:"Zero-trust incident simulation",description:"Timed incident command session with rotating leadership and hidden fault injection.",type:RoomType.INVITE_ONLY,status:RoomStatus.SCHEDULED,hostId:admin.id,challengeId:"seed-zero-trust",industry:"Cybersecurity",workspacePreset:"SOFTWARE_ENGINEERING",enabledTools:["VIDEO","CHAT","NOTES","WHITEBOARD","CODE"],capacity:12,allowSpectators:false,startedAt:ahead(1),endedAt:null},
+    {id:"room-scheduled-math",title:"Proof sprint: invariants",description:"A collaborative mathematics session focused on concise derivations and counterexample handling.",type:RoomType.INVITE_ONLY,status:RoomStatus.SCHEDULED,hostId:admin.id,challengeId:"seed-proof-geometry",industry:"Mathematics",workspacePreset:"RESEARCH",enabledTools:["VIDEO","CHAT","NOTES","WHITEBOARD"],capacity:16,allowSpectators:false,startedAt:ahead(2),endedAt:null},
+    {id:"room-completed-debug",title:"Production debug relay",description:"A completed debugging session with parallel investigation and shared hypothesis tracking.",type:RoomType.INVITE_ONLY,status:RoomStatus.COMPLETED,hostId:"demo-alex",challengeId:"seed-collab-debug",industry:"Software & Technology",workspacePreset:"SOFTWARE_ENGINEERING",enabledTools:["VIDEO","CHAT","NOTES","WHITEBOARD","CODE"],capacity:8,allowSpectators:false,startedAt:ago(4,2),endedAt:ago(4,1)},
+    {id:"room-completed-strategy",title:"Emerging market launch decision",description:"A completed strategy session balancing runway, regulation, distribution, and competitive response.",type:RoomType.INVITE_ONLY,status:RoomStatus.COMPLETED,hostId:"demo-nora",challengeId:"seed-market-entry",industry:"Business & Consulting",workspacePreset:"BUSINESS_CASE",enabledTools:["VIDEO","CHAT","NOTES","WHITEBOARD"],capacity:7,allowSpectators:false,startedAt:ago(11,2),endedAt:ago(11,1)},
+    {id:"room-completed-ai",title:"Multimodal evaluation design",description:"Research session comparing evaluation validity, cost, and human review burden.",type:RoomType.INVITE_ONLY,status:RoomStatus.COMPLETED,hostId:"demo-alex",challengeId:"seed-agent-recovery",industry:"Research",workspacePreset:"RESEARCH",enabledTools:["VIDEO","CHAT","NOTES","WHITEBOARD"],capacity:9,allowSpectators:false,startedAt:ago(19,2),endedAt:ago(19,1)},
   ];
   for(const room of rooms) await prisma.room.upsert({where:{id:room.id},update:room,create:room});
 
   const participants:Record<string,[string,ParticipantRole][]>={
-    "room-live-rate":[["demo-idris",ParticipantRole.HOST],["demo-maya",ParticipantRole.PARTICIPANT],["demo-noah",ParticipantRole.PARTICIPANT],[admin.id,ParticipantRole.SPECTATOR]],
-    "room-live-agent":[["demo-maya",ParticipantRole.HOST],["demo-aisha",ParticipantRole.MODERATOR],["demo-kenji",ParticipantRole.PARTICIPANT],["demo-lena",ParticipantRole.PARTICIPANT]],
-    "room-live-design":[["demo-sofia",ParticipantRole.HOST],["demo-omar",ParticipantRole.PARTICIPANT],["demo-aisha",ParticipantRole.PARTICIPANT]],
-    "room-scheduled-security":[["demo-kenji",ParticipantRole.HOST]],
-    "room-scheduled-math":[["demo-lena",ParticipantRole.HOST]],
-    "room-completed-debug":[["demo-idris",ParticipantRole.HOST],[admin.id,ParticipantRole.PARTICIPANT],["demo-maya",ParticipantRole.PARTICIPANT],["demo-kenji",ParticipantRole.PARTICIPANT],["demo-noah",ParticipantRole.PARTICIPANT]],
-    "room-completed-strategy":[["demo-omar",ParticipantRole.HOST],[admin.id,ParticipantRole.PARTICIPANT],["demo-sofia",ParticipantRole.MODERATOR],["demo-noah",ParticipantRole.PARTICIPANT]],
-    "room-completed-ai":[["demo-aisha",ParticipantRole.HOST],[admin.id,ParticipantRole.PARTICIPANT],["demo-maya",ParticipantRole.MODERATOR],["demo-lena",ParticipantRole.PARTICIPANT]],
+    "room-live-rate":[["demo-nora",ParticipantRole.HOST]],
+    "room-live-agent":[["demo-alex",ParticipantRole.HOST]],
+    "room-live-design":[["demo-nora",ParticipantRole.HOST]],
+    "room-scheduled-security":[[admin.id,ParticipantRole.HOST]],
+    "room-scheduled-math":[[admin.id,ParticipantRole.HOST]],
+    "room-completed-debug":[["demo-alex",ParticipantRole.HOST],[admin.id,ParticipantRole.PARTICIPANT],["demo-maya",ParticipantRole.PARTICIPANT],["demo-idris",ParticipantRole.PARTICIPANT],["demo-kenji",ParticipantRole.PARTICIPANT],["demo-noah",ParticipantRole.PARTICIPANT]],
+    "room-completed-strategy":[["demo-nora",ParticipantRole.HOST],[admin.id,ParticipantRole.PARTICIPANT],["demo-sofia",ParticipantRole.MODERATOR],["demo-noah",ParticipantRole.PARTICIPANT]],
+    "room-completed-ai":[["demo-alex",ParticipantRole.HOST],[admin.id,ParticipantRole.PARTICIPANT],["demo-aisha",ParticipantRole.PARTICIPANT],["demo-maya",ParticipantRole.MODERATOR],["demo-lena",ParticipantRole.PARTICIPANT]],
   };
-  for(const [roomId,rows] of Object.entries(participants)){const room=rooms.find(r=>r.id===roomId)!;for(const [userId,role] of rows) await prisma.roomParticipant.upsert({where:{roomId_userId:{roomId,userId}},update:{role,joinedAt:room.startedAt??ago(1),leftAt:room.status===RoomStatus.COMPLETED?room.endedAt:null,recordingConsent:true},create:{roomId,userId,role,joinedAt:room.startedAt??ago(1),leftAt:room.status===RoomStatus.COMPLETED?room.endedAt:null,recordingConsent:true}})}
+
+  const seededActiveRoomIds = [
+    "room-live-rate",
+    "room-live-agent",
+    "room-live-design",
+    "room-scheduled-security",
+    "room-scheduled-math",
+  ];
+  const normalDemoUsers = people.filter((person) => person.role === UserRole.USER);
+  const normalDemoUserIds = normalDemoUsers.map((person) => person.id);
+  const normalDemoEmails = normalDemoUsers.map((person) => person.email);
+
+  await prisma.roomParticipant.deleteMany({
+    where: {
+      roomId: { in: seededActiveRoomIds },
+      userId: { in: normalDemoUserIds },
+    },
+  });
+  await prisma.roomInvitation.deleteMany({
+    where: {
+      roomId: { in: seededActiveRoomIds },
+      email: { in: normalDemoEmails },
+    },
+  });
+
+  for(const [roomId,rows] of Object.entries(participants)){
+    const room=rooms.find(r=>r.id===roomId)!;
+    const expectedUserIds=rows.map(([userId])=>userId);
+    await prisma.roomParticipant.deleteMany({
+      where: {
+        roomId,
+        userId: { notIn: expectedUserIds },
+      },
+    });
+    for(const [userId,role] of rows) await prisma.roomParticipant.upsert({
+      where:{roomId_userId:{roomId,userId}},
+      update:{role,joinedAt:room.startedAt??ago(1),leftAt:room.status===RoomStatus.COMPLETED?room.endedAt:null,recordingConsent:true},
+      create:{roomId,userId,role,joinedAt:room.startedAt??ago(1),leftAt:room.status===RoomStatus.COMPLETED?room.endedAt:null,recordingConsent:true}
+    });
+  }
 
   const scoreUsers=[{id:admin.id,score:88.4},...people.filter(p=>p.role===UserRole.USER).map(p=>({id:p.id,score:p.globalScore}))];
   for(const person of scoreUsers){for(const [index,shift] of [-5,-2,0].entries()){const overall=person.score+shift;const row={id:`metric-${person.id}-${index}`,userId:person.id,roomId:index===2?"room-completed-debug":index===1?"room-completed-strategy":"room-completed-ai",...metrics(overall),overall,createdAt:index===0?ago(48):index===1?ago(17):ago(3)};await prisma.metricSnapshot.upsert({where:{id:row.id},update:row,create:row})}}
