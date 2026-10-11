@@ -1,11 +1,10 @@
-import { createHash } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 
 const requiredFiles = [
   "Dockerfile",
   "docker-compose.yml",
-  "vendor/server-node_modules.tgz",
-  "vendor/server-node_modules.tgz.sha256",
+  "package.json",
+  "package-lock.json",
   "apps/api/src/server.ts",
   "apps/worker/src/index.ts",
   "apps/sandbox/src/index.ts",
@@ -20,27 +19,20 @@ for (const file of requiredFiles) {
   });
 }
 
-const archive = await readFile("vendor/server-node_modules.tgz");
-const expected = (await readFile("vendor/server-node_modules.tgz.sha256", "utf8"))
-  .trim()
-  .toLowerCase()
-  .split(/\s+/)[0];
-const actual = createHash("sha256").update(archive).digest("hex");
-if (actual !== expected) {
-  throw new Error(`Dependency archive checksum mismatch: expected ${expected}, got ${actual}`);
-}
-
 const lock = await readFile("package-lock.json", "utf8");
 if (lock.includes("packages.applied-caas-gateway1.internal.api.openai.org")) {
   throw new Error("package-lock.json contains an internal package registry URL and cannot be installed on normal developer machines");
 }
 
 const dockerfile = await readFile("Dockerfile", "utf8");
-if (/\bnpm\s+(?:ci|install)\b/.test(dockerfile)) {
-  throw new Error("Dockerfile must remain offline and may not install dependencies during image assembly");
+if (!/\bnpm\s+ci\b/.test(dockerfile)) {
+  throw new Error("Dockerfile must install the locked dependency set inside the Linux build container");
 }
-if (!dockerfile.includes("npm run build -w @poi/web")) {
-  throw new Error("Dockerfile must build the current web source instead of using a stale prebuilt frontend archive");
+if (!dockerfile.includes("npm run build")) {
+  throw new Error("Dockerfile must build the current source tree");
+}
+if (!dockerfile.includes("apps/web/.next/standalone")) {
+  throw new Error("Dockerfile must package the current Next.js standalone build");
 }
 
 const sql = await readFile("packages/db/init.sql", "utf8");
@@ -52,5 +44,5 @@ if (tableCount !== 36 || enumCount !== 8 || foreignKeyCount !== 42) {
 }
 
 console.log(
-  `Release inputs verified: ${tableCount} tables, ${enumCount} enums, ${foreignKeyCount} foreign keys, dependency SHA-256 ${actual}`,
+  `Release inputs verified: ${tableCount} tables, ${enumCount} enums, ${foreignKeyCount} foreign keys, source-built Docker runtime enabled`,
 );

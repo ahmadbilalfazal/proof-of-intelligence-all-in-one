@@ -64,27 +64,9 @@ if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
 docker info *> $null
 Assert-LastExitCode "Docker Desktop check"
 
-Assert-File "vendor/server-node_modules.tgz" "Offline Linux dependency archive"
-Assert-File "vendor/server-node_modules.tgz.sha256" "Dependency archive checksum"
 Assert-File "packages/db/init.sql" "Initial database schema"
 Assert-File "apps/web/package.json" "Web application source"
 Assert-File "apps/api/package.json" "API source"
-
-function Read-ChecksumHash([string]$Path) {
-  $checksumLine = (Get-Content $Path -Raw).Trim().ToLowerInvariant()
-  $hash = ($checksumLine -split "\s+")[0]
-  if ($hash -notmatch "^[0-9a-f]{64}$") {
-    throw "Invalid SHA-256 checksum format in $Path."
-  }
-  return $hash
-}
-
-$expectedHash = Read-ChecksumHash "vendor/server-node_modules.tgz.sha256"
-$actualHash = (Get-FileHash "vendor/server-node_modules.tgz" -Algorithm SHA256).Hash.ToLowerInvariant()
-if ($actualHash -ne $expectedHash) {
-  throw "The offline server dependency archive failed its SHA-256 integrity check. Extract a fresh copy of the release ZIP."
-}
-
 
 if (-not (Test-Path ".env")) {
   Copy-Item ".env.example" ".env"
@@ -120,9 +102,10 @@ Write-Host "Validating Docker Compose configuration..." -ForegroundColor Cyan
 docker compose config --quiet
 Assert-LastExitCode "Docker Compose validation"
 
-Write-Host "Building the current Proof source tree inside Docker (no package registry access is used)..." -ForegroundColor Cyan
+Write-Host "Building the current Proof source tree inside Docker..." -ForegroundColor Cyan
+Write-Host "JavaScript dependencies are installed inside Linux containers, not into this Windows folder." -ForegroundColor DarkGray
 docker compose --parallel 1 build --pull api worker sandbox web
-Assert-LastExitCode "Offline Docker image build"
+Assert-LastExitCode "Docker image build"
 
 Write-Host "Starting infrastructure and application services..." -ForegroundColor Cyan
 docker compose up -d --no-build
