@@ -86,22 +86,3 @@ RUN test -f /app/apps/web/server.js \
 
 EXPOSE 3000
 CMD ["node", "apps/web/server.js"]
-
-FROM debian:bookworm-slim AS objectstore
-ARG TARGETARCH
-RUN apt-get update -y \
-    && apt-get install -y --no-install-recommends ca-certificates curl \
-    && rm -rf /var/lib/apt/lists/* \
-    && case "$TARGETARCH" in amd64) MINIO_ARCH=amd64 ;; arm64) MINIO_ARCH=arm64 ;; *) echo "Unsupported architecture: $TARGETARCH" >&2; exit 1 ;; esac \
-    && MINIO_BASE="https://dl.min.io/server/minio/release/linux-${MINIO_ARCH}" \
-    && curl --fail --show-error --location "${MINIO_BASE}/minio" --output /tmp/minio \
-    && curl --fail --show-error --location "${MINIO_BASE}/minio.sha256sum" --output /tmp/minio.sha256sum \
-    && EXPECTED="$(awk '{print $1}' /tmp/minio.sha256sum)" \
-    && ACTUAL="$(sha256sum /tmp/minio | awk '{print $1}')" \
-    && test "$EXPECTED" = "$ACTUAL" \
-    && install -m 0755 /tmp/minio /usr/local/bin/minio \
-    && rm -f /tmp/minio /tmp/minio.sha256sum
-
-EXPOSE 9000 9001
-ENTRYPOINT ["minio"]
-CMD ["server", "/data", "--console-address", ":9001"]

@@ -92,7 +92,7 @@ docker compose down --remove-orphans
 Assert-LastExitCode "Cleanup of older PoI containers"
 Start-Sleep -Seconds 1
 
-$requiredPorts = @(3000, 3001, 4000, 4002, 9000, 9001, 9090)
+$requiredPorts = @(3000, 3001, 4000, 4002, 9090)
 $busyPorts = @($requiredPorts | Where-Object { -not (Test-PortAvailable $_) })
 if ($busyPorts.Count -gt 0) {
   throw "These required local ports are already in use: $($busyPorts -join ', '). Stop the applications using them, then run this script again."
@@ -104,7 +104,7 @@ Assert-LastExitCode "Docker Compose validation"
 
 Write-Host "Building the current Proof source tree inside Docker..." -ForegroundColor Cyan
 Write-Host "JavaScript dependencies are installed inside Linux containers, not into this Windows folder." -ForegroundColor DarkGray
-docker compose --parallel 1 build --pull minio api worker sandbox web
+docker compose --parallel 1 build --pull api worker sandbox web
 Assert-LastExitCode "Docker image build"
 
 Write-Host "Starting infrastructure and application services..." -ForegroundColor Cyan
@@ -113,7 +113,6 @@ Assert-LastExitCode "Docker Compose startup"
 
 Write-Host "Waiting for database initialization..." -ForegroundColor Cyan
 Wait-OneShotService "db-init" 240
-Wait-OneShotService "minio-init" 180
 
 function Get-ContainerHealth([string]$Service) {
   $containerId = (docker compose ps -a -q $Service).Trim()
@@ -160,7 +159,7 @@ for ($i = 0; $i -lt 90; $i++) {
 
 if (-not ($apiHealthy -and $webHealthy)) {
   docker compose ps -a
-  docker compose logs --tail 250 db-init minio-init postgres redis minio sandbox api worker web
+  docker compose logs --tail 250 db-init postgres redis sandbox api worker web
   throw "Docker did not report both the API and web containers healthy."
 }
 
@@ -233,7 +232,6 @@ Write-Host ""
 Write-Host "Proof is running from the current source tree." -ForegroundColor Green
 Write-Host "App:          http://localhost:3000"
 Write-Host "API health:   http://localhost:4000/health"
-Write-Host "MinIO:        http://localhost:9001"
 Write-Host "Grafana:      http://localhost:3001"
 Write-Host "Prometheus:   http://localhost:9090"
 Write-Host "Admin email:  $adminEmail"
