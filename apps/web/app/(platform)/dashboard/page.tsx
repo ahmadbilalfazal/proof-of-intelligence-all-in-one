@@ -213,22 +213,24 @@ export default function Dashboard() {
         </main>
 
         <aside className="space-y-4">
-          <section className="section-card">
-            <SectionHeader title="Proof Sessions" action={rooms.length ? <Link href="/rooms" className="text-xs link-blue">See all</Link> : undefined} />
-            {upcomingRooms.length ? (
-              upcomingRooms.map((room: any) => (
-                <Link href={`/rooms/${room.id}`} key={room.id} className="list-row">
-                  <div className="min-w-0">
-                    <div className="truncate text-xs font-semibold">{room.title}</div>
-                    <div className="mt-1 text-[10px] subtle-text">{room._count?.participants ?? 0} present</div>
-                  </div>
-                  <Status tone={room.status === "LIVE" ? "live" : "neutral"}>{room.status}</Status>
-                </Link>
-              ))
-            ) : (
-              <div className="p-4 text-xs subtle-text">No active session invitations right now.</div>
-            )}
-          </section>
+          {(canCreateSessions || rooms.length > 0) && (
+            <section className="section-card">
+              <SectionHeader title="Proof Sessions" action={rooms.length ? <Link href="/rooms" className="text-xs link-blue">See all</Link> : undefined} />
+              {upcomingRooms.length ? (
+                upcomingRooms.map((room: any) => (
+                  <Link href={`/rooms/${room.id}`} key={room.id} className="list-row">
+                    <div className="min-w-0">
+                      <div className="truncate text-xs font-semibold">{room.title}</div>
+                      <div className="mt-1 text-[10px] subtle-text">{room._count?.participants ?? 0} present</div>
+                    </div>
+                    <Status tone={room.status === "LIVE" ? "live" : "neutral"}>{room.status}</Status>
+                  </Link>
+                ))
+              ) : (
+                <div className="p-4 text-xs subtle-text">No active private sessions.</div>
+              )}
+            </section>
+          )}
 
           <section className="section-card">
             <SectionHeader title="People to explore" action={<Link href="/rankings" className="text-xs link-blue">Browse</Link>} />
