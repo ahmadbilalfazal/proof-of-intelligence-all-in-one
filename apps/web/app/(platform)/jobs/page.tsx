@@ -7,8 +7,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Bookmark,
   BookmarkCheck,
-  BriefcaseBusiness,
-  Building2,
   CalendarClock,
   MapPin,
   Search,
