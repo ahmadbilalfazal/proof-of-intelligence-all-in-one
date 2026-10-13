@@ -12,7 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { api } from "@/lib/api";
-import { Avatar, Badge, Empty, SectionHeader, Status } from "@/components/ui";
+import { Avatar, Badge, Empty, Status } from "@/components/ui";
 import {
   SESSION_PRESETS,
   SESSION_TOOL_LABELS,
