@@ -7,6 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
   BriefcaseBusiness,
+  Building2,
   ChevronDown,
   Compass,
   Home,
@@ -28,6 +29,7 @@ import { cn } from "@/lib/cn";
 const memberNav = [
   { href: "/dashboard", label: "Home", icon: Home },
   { href: "/feed", label: "Network", icon: Users },
+  { href: "/jobs", label: "Jobs", icon: BriefcaseBusiness },
   { href: "/challenges", label: "Challenges", icon: Compass },
   { href: "/messages", label: "Messages", icon: MessageSquare },
 ];
@@ -85,7 +87,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const nav = [
     ...memberNav,
     ...(canCreateSessions ? [{ href: "/rooms", label: "Sessions", icon: Video }] : []),
-    ...(companyAccess ? [{ href: "/company", label: "Talent", icon: BriefcaseBusiness }] : []),
+    ...(companyAccess ? [{ href: "/company", label: "Talent", icon: Building2 }] : []),
   ];
   const unread = notifications.filter((item) => !item.readAt).length;
   const active = (href: string) => pathname === href || pathname.startsWith(`${href}/`);

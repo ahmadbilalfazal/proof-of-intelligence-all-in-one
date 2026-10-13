@@ -18,6 +18,10 @@ CREATE TYPE "AssessmentStatus" AS ENUM ('DRAFT', 'ACTIVE', 'COMPLETED', 'ARCHIVE
 
 CREATE TYPE "ReportStatus" AS ENUM ('QUEUED', 'PROCESSING', 'COMPLETED', 'FAILED');
 
+CREATE TYPE "JobStatus" AS ENUM ('DRAFT', 'OPEN', 'CLOSED', 'ARCHIVED');
+
+CREATE TYPE "ApplicationStatus" AS ENUM ('APPLIED', 'REVIEWING', 'PROOF_SESSION', 'FINAL_REVIEW', 'OFFER', 'HIRED', 'REJECTED', 'WITHDRAWN');
+
 CREATE TABLE "User" (
   "id" TEXT NOT NULL,
   "email" TEXT NOT NULL,
@@ -376,6 +380,52 @@ CREATE TABLE "AssessmentInvite" (
   CONSTRAINT "AssessmentInvite_assessmentId_userId_key" UNIQUE ("assessmentId", "userId")
 );
 
+CREATE TABLE "Job" (
+  "id" TEXT NOT NULL,
+  "companyId" TEXT NOT NULL,
+  "createdById" TEXT NOT NULL,
+  "title" TEXT NOT NULL,
+  "description" TEXT NOT NULL,
+  "location" TEXT NOT NULL,
+  "country" TEXT,
+  "workplaceType" TEXT NOT NULL,
+  "employmentType" TEXT NOT NULL,
+  "seniority" TEXT,
+  "salaryMin" INTEGER,
+  "salaryMax" INTEGER,
+  "salaryCurrency" TEXT,
+  "skills" JSONB,
+  "status" "JobStatus" NOT NULL DEFAULT 'DRAFT',
+  "publishedAt" TIMESTAMP(3),
+  "closesAt" TIMESTAMP(3),
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updatedAt" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "Job_pkey" PRIMARY KEY ("id")
+);
+
+CREATE TABLE "JobApplication" (
+  "id" TEXT NOT NULL,
+  "jobId" TEXT NOT NULL,
+  "userId" TEXT NOT NULL,
+  "status" "ApplicationStatus" NOT NULL DEFAULT 'APPLIED',
+  "coverNote" TEXT,
+  "companyNotes" TEXT,
+  "roomId" TEXT,
+  "appliedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "reviewedAt" TIMESTAMP(3),
+  "updatedAt" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "JobApplication_pkey" PRIMARY KEY ("id"),
+  CONSTRAINT "JobApplication_roomId_key" UNIQUE ("roomId"),
+  CONSTRAINT "JobApplication_jobId_userId_key" UNIQUE ("jobId", "userId")
+);
+
+CREATE TABLE "SavedJob" (
+  "userId" TEXT NOT NULL,
+  "jobId" TEXT NOT NULL,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "SavedJob_pkey" PRIMARY KEY ("userId", "jobId")
+);
+
 CREATE TABLE "Conversation" (
   "id" TEXT NOT NULL,
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -476,6 +526,16 @@ CREATE INDEX "Notification_userId_readAt_createdAt_idx" ON "Notification"("userI
 
 CREATE INDEX "CompanyJoinRequest_companyId_status_createdAt_idx" ON "CompanyJoinRequest"("companyId", "status", "createdAt");
 
+CREATE INDEX "Job_status_publishedAt_idx" ON "Job"("status", "publishedAt");
+
+CREATE INDEX "Job_companyId_status_createdAt_idx" ON "Job"("companyId", "status", "createdAt");
+
+CREATE INDEX "JobApplication_jobId_status_updatedAt_idx" ON "JobApplication"("jobId", "status", "updatedAt");
+
+CREATE INDEX "JobApplication_userId_status_appliedAt_idx" ON "JobApplication"("userId", "status", "appliedAt");
+
+CREATE INDEX "SavedJob_userId_createdAt_idx" ON "SavedJob"("userId", "createdAt");
+
 CREATE INDEX "Message_conversationId_createdAt_idx" ON "Message"("conversationId", "createdAt");
 
 CREATE INDEX "AuditLog_createdAt_action_idx" ON "AuditLog"("createdAt", "action");
@@ -561,6 +621,20 @@ ALTER TABLE "Assessment" ADD CONSTRAINT "Assessment_roomId_fkey" FOREIGN KEY ("r
 ALTER TABLE "AssessmentInvite" ADD CONSTRAINT "AssessmentInvite_assessmentId_fkey" FOREIGN KEY ("assessmentId") REFERENCES "Assessment"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "AssessmentInvite" ADD CONSTRAINT "AssessmentInvite_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "Job" ADD CONSTRAINT "Job_companyId_fkey" FOREIGN KEY ("companyId") REFERENCES "Company"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "Job" ADD CONSTRAINT "Job_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "JobApplication" ADD CONSTRAINT "JobApplication_jobId_fkey" FOREIGN KEY ("jobId") REFERENCES "Job"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "JobApplication" ADD CONSTRAINT "JobApplication_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "JobApplication" ADD CONSTRAINT "JobApplication_roomId_fkey" FOREIGN KEY ("roomId") REFERENCES "Room"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE "SavedJob" ADD CONSTRAINT "SavedJob_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "SavedJob" ADD CONSTRAINT "SavedJob_jobId_fkey" FOREIGN KEY ("jobId") REFERENCES "Job"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "ConversationMember" ADD CONSTRAINT "ConversationMember_conversationId_fkey" FOREIGN KEY ("conversationId") REFERENCES "Conversation"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 

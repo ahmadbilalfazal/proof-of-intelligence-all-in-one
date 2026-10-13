@@ -248,6 +248,28 @@ export default function CompanyProfilePage() {
             </div>
           </section>
 
+          {company.jobs?.length > 0 && (
+            <section className="section-card">
+              <SectionHeader title="Open jobs" description="Current opportunities from this company." />
+              {company.jobs.map((job: any) => (
+                <Link href={`/jobs/${job.id}`} key={job.id} className="list-row">
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-semibold">{job.title}</div>
+                    <div className="mt-1 text-xs subtle-text">
+                      {job.location} · {job.workplaceType.replaceAll("_", " ")} · {job.employmentType.replaceAll("_", " ")}
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      {(Array.isArray(job.skills) ? job.skills : []).slice(0, 4).map((skill: string) => (
+                        <Badge key={skill}>{skill}</Badge>
+                      ))}
+                    </div>
+                  </div>
+                  <ExternalLink size={13} className="subtle-text" />
+                </Link>
+              ))}
+            </section>
+          )}
+
           <section className="section-card">
             <SectionHeader title="People" description="Proof members associated with this company." />
             {company.members.length ? company.members.map((membership: any) => (
@@ -278,7 +300,8 @@ export default function CompanyProfilePage() {
 
           <section className="section-card p-4">
             <div className="flex items-center gap-2 text-xs font-semibold"><Users size={15} /> Proof activity</div>
-            <div className="mt-4 grid grid-cols-2 gap-4">
+            <div className="mt-4 grid grid-cols-3 gap-4">
+              <div><div className="text-xl font-semibold">{company._count.jobs}</div><div className="text-[10px] subtle-text">Jobs</div></div>
               <div><div className="text-xl font-semibold">{company._count.rooms}</div><div className="text-[10px] subtle-text">Sessions</div></div>
               <div><div className="text-xl font-semibold">{company._count.assessments}</div><div className="text-[10px] subtle-text">Assessments</div></div>
             </div>

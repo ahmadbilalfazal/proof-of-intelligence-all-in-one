@@ -163,6 +163,50 @@ jobs:
             http://127.0.0.1:3000/api/company/workspace)
           test "$workspace_status" = "200"
           grep -q '"CI Labs"' /tmp/proof-member-workspace.json
+
+          job_status=$(curl --silent --show-error --max-time 15 \
+            --output /tmp/proof-job.json \
+            --write-out "%{http_code}" \
+            --header "Content-Type: application/json" \
+            --header "Authorization: Bearer $owner_token" \
+            --data '{"companyId":"'"$company_id"'","title":"CI Operations Lead","description":"Own a cross-functional operations program and demonstrate structured decision making, communication, and execution across real team constraints.","location":"Test City","country":"United States","workplaceType":"HYBRID","employmentType":"FULL_TIME","seniority":"Mid–Senior","skills":["Operations","Communication"],"status":"OPEN"}' \
+            http://127.0.0.1:3000/api/jobs)
+          test "$job_status" = "201"
+          job_id=$(node -e 'const x=require("/tmp/proof-job.json"); process.stdout.write(x.data.id)')
+
+          apply_status=$(curl --silent --show-error --max-time 15 \
+            --output /tmp/proof-application.json \
+            --write-out "%{http_code}" \
+            --header "Content-Type: application/json" \
+            --header "Authorization: Bearer $member_token" \
+            --data '{"coverNote":"I would like to demonstrate my operating judgment and communication in a Proof Session."}' \
+            "http://127.0.0.1:3000/api/jobs/$job_id/apply")
+          test "$apply_status" = "201"
+
+          company_jobs_status=$(curl --silent --show-error --max-time 15 \
+            --output /tmp/proof-company-jobs.json \
+            --write-out "%{http_code}" \
+            --header "Authorization: Bearer $owner_token" \
+            http://127.0.0.1:3000/api/jobs/company)
+          test "$company_jobs_status" = "200"
+          application_id=$(node -e 'const x=require("/tmp/proof-company-jobs.json"); const j=x.data.find(v=>v.id===process.argv[1]); process.stdout.write(j.applications[0].id)' "$job_id")
+
+          session_status=$(curl --silent --show-error --max-time 15 \
+            --output /tmp/proof-job-session.json \
+            --write-out "%{http_code}" \
+            --header "Content-Type: application/json" \
+            --header "Authorization: Bearer $owner_token" \
+            --data '{"industry":"Operations","workspacePreset":"GENERAL","enabledTools":["VIDEO","CHAT","NOTES"],"description":"Private hiring session for the CI job application."}' \
+            "http://127.0.0.1:3000/api/jobs/applications/$application_id/session")
+          test "$session_status" = "201"
+
+          applications_status=$(curl --silent --show-error --max-time 15 \
+            --output /tmp/proof-member-applications.json \
+            --write-out "%{http_code}" \
+            --header "Authorization: Bearer $member_token" \
+            http://127.0.0.1:3000/api/jobs/mine/applications)
+          test "$applications_status" = "200"
+          grep -q '"PROOF_SESSION"' /tmp/proof-member-applications.json
       - name: Stop Proof stack
         if: always()
         run: docker compose down -v --remove-orphans

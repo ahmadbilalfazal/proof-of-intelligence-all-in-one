@@ -16,12 +16,13 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { Avatar, Badge, Empty, Metric, PageHeader, SectionHeader, Status } from "@/components/ui";
+import { CompanyJobs } from "@/components/company-jobs";
 
-type Tab = "search" | "compare" | "assessments" | "workspace";
+type Tab = "jobs" | "search" | "compare" | "assessments" | "workspace";
 
 export default function CompanyWorkspace() {
   const qc = useQueryClient();
-  const [tab, setTab] = useState<Tab>("search");
+  const [tab, setTab] = useState<Tab>("jobs");
   const [q, setQ] = useState("");
   const [skill, setSkill] = useState("");
   const [country, setCountry] = useState("");
@@ -170,7 +171,7 @@ export default function CompanyWorkspace() {
         title="Company workspace"
         description="Hire, assess, and manage company access without changing your personal Proof identity."
         action={
-          hasHiringAccess ? (
+          hasHiringAccess && tab === "assessments" ? (
             <button
               type="button"
               className="btn-primary"
@@ -187,6 +188,7 @@ export default function CompanyWorkspace() {
 
       <div className="mb-4 flex gap-1 overflow-x-auto border-b" style={{ borderColor: "var(--line)" }}>
         {[
+          ["jobs", "Jobs"],
           ["search", "Talent"],
           ["compare", `Compare${selected.length ? ` (${selected.length})` : ""}`],
           ["assessments", "Assessments"],
@@ -213,6 +215,8 @@ export default function CompanyWorkspace() {
           <button type="button" onClick={() => setNotice("")}><X size={14} /></button>
         </div>
       )}
+
+      {tab === "jobs" && <CompanyJobs />}
 
       {tab === "search" && (
         <>

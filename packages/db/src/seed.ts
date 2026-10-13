@@ -1,6 +1,8 @@
 import {
+  ApplicationStatus,
   AssessmentStatus,
   ChallengeDifficulty,
+  JobStatus,
   ParticipantRole,
   ReportStatus,
   RoomStatus,
@@ -217,6 +219,91 @@ export async function seedDatabase(): Promise<void> {
   const company=await prisma.company.upsert({where:{slug:"atlas-labs"},update:{name:"Atlas Labs",tagline:"Infrastructure for teams building at global scale",description:"Global infrastructure company using live evidence to hire and develop technical teams.",website:"https://example.com",industry:"Software & Technology",headquarters:"San Francisco, United States",companySize:"201–500",foundedYear:2019},create:{id:"company-atlas",name:"Atlas Labs",slug:"atlas-labs",tagline:"Infrastructure for teams building at global scale",description:"Global infrastructure company using live evidence to hire and develop technical teams.",website:"https://example.com",industry:"Software & Technology",headquarters:"San Francisco, United States",companySize:"201–500",foundedYear:2019}});
   const companyMembers: Array<[string,string]> = [["demo-alex","OWNER"],["demo-nora","RECRUITER"],[admin.id,"ADMIN"]];
   for(const [userId,role] of companyMembers) await prisma.companyMember.upsert({where:{companyId_userId:{companyId:company.id,userId}},update:{role},create:{companyId:company.id,userId,role}});
+
+  const jobs = [
+    {
+      id:"job-atlas-backend",
+      companyId:company.id,
+      createdById:"demo-nora",
+      title:"Senior Backend Engineer",
+      description:"Own high-throughput APIs and distributed services used by global engineering teams. You will design resilient systems, review architecture, debug production failures, and collaborate closely with product and infrastructure peers. We care about clear reasoning, reliable execution, and the ability to explain tradeoffs under real constraints.",
+      location:"Lahore, Pakistan",
+      country:"Pakistan",
+      workplaceType:"HYBRID",
+      employmentType:"FULL_TIME",
+      seniority:"Senior",
+      salaryMin:700000,
+      salaryMax:1100000,
+      salaryCurrency:"PKR",
+      skills:["System Design","Databases","APIs","Distributed Systems","Go"],
+      status:JobStatus.OPEN,
+      publishedAt:ago(3),
+      closesAt:ahead(24),
+    },
+    {
+      id:"job-atlas-people",
+      companyId:company.id,
+      createdById:"demo-nora",
+      title:"People Operations Partner",
+      description:"Partner with managers and teams on hiring quality, employee experience, performance conversations, and organizational programs. This role needs structured judgment, strong communication, discretion, and the ability to turn ambiguous people problems into clear actions. Proof Sessions for this role focus on behavioral reasoning and stakeholder communication, not coding.",
+      location:"Remote · Asia",
+      country:null,
+      workplaceType:"REMOTE",
+      employmentType:"FULL_TIME",
+      seniority:"Mid–Senior",
+      salaryMin:null,
+      salaryMax:null,
+      salaryCurrency:null,
+      skills:["People Operations","Interviewing","Stakeholder Management","Communication"],
+      status:JobStatus.OPEN,
+      publishedAt:ago(1),
+      closesAt:ahead(30),
+    },
+    {
+      id:"job-atlas-design",
+      companyId:company.id,
+      createdById:"demo-alex",
+      title:"Product Designer · Developer Tools",
+      description:"Shape complex technical workflows into products that feel clear, fast, and trustworthy. You will work with engineering and research teams, prototype interaction models, run critiques, and own end-to-end product design for developer-facing systems.",
+      location:"San Francisco, United States",
+      country:"United States",
+      workplaceType:"HYBRID",
+      employmentType:"FULL_TIME",
+      seniority:"Senior",
+      salaryMin:165000,
+      salaryMax:215000,
+      salaryCurrency:"USD",
+      skills:["Product Design","Figma","Systems Thinking","Research"],
+      status:JobStatus.DRAFT,
+      publishedAt:null,
+      closesAt:null,
+    },
+  ];
+  for (const job of jobs) {
+    await prisma.job.upsert({
+      where:{id:job.id},
+      update:job,
+      create:job,
+    });
+  }
+
+  for (const application of [
+    {id:"application-backend-maya",jobId:"job-atlas-backend",userId:"demo-maya",status:ApplicationStatus.APPLIED,coverNote:"I’m interested in the reliability and systems work. My recent Proof sessions include agent recovery and distributed failure analysis.",appliedAt:ago(1)},
+    {id:"application-backend-idris",jobId:"job-atlas-backend",userId:"demo-idris",status:ApplicationStatus.REVIEWING,coverNote:"This role maps closely to my distributed systems work and production reliability experience.",appliedAt:ago(2),reviewedAt:ago(1)},
+    {id:"application-people-omar",jobId:"job-atlas-people",userId:"demo-omar",status:ApplicationStatus.REVIEWING,coverNote:"My work sits at the intersection of strategy, communication, and operating decisions across teams.",appliedAt:ago(1),reviewedAt:ago(0,6)},
+  ]) {
+    await prisma.jobApplication.upsert({
+      where:{id:application.id},
+      update:application,
+      create:application,
+    });
+  }
+
+  await prisma.savedJob.upsert({
+    where:{userId_jobId:{userId:"demo-aisha",jobId:"job-atlas-backend"}},
+    update:{},
+    create:{userId:"demo-aisha",jobId:"job-atlas-backend"},
+  });
   await prisma.assessment.upsert({where:{id:"assessment-platform"},update:{companyId:company.id,challengeId:"seed-distributed-rate-limiter",title:"Senior Platform Engineer Live Assessment",description:"A 60-minute collaborative architecture and failure-recovery assessment.",status:AssessmentStatus.ACTIVE,startsAt:ahead(3),endsAt:ahead(17)},create:{id:"assessment-platform",companyId:company.id,challengeId:"seed-distributed-rate-limiter",title:"Senior Platform Engineer Live Assessment",description:"A 60-minute collaborative architecture and failure-recovery assessment.",status:AssessmentStatus.ACTIVE,startsAt:ahead(3),endsAt:ahead(17)}});
   for(const userId of ["demo-idris","demo-maya","demo-kenji"]) await prisma.assessmentInvite.upsert({where:{assessmentId_userId:{assessmentId:"assessment-platform",userId}},update:{status:userId==="demo-idris"?"ACCEPTED":"INVITED"},create:{assessmentId:"assessment-platform",userId,status:userId==="demo-idris"?"ACCEPTED":"INVITED",invitedAt:ago(2)}});
 

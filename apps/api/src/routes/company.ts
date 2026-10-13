@@ -111,7 +111,26 @@ companyRouter.get("/profile/:slug", async (req, res) => {
         },
         orderBy: { role: "asc" },
       },
-      _count: { select: { members: true, rooms: true, assessments: true } },
+      jobs: {
+        where: {
+          status: "OPEN",
+          OR: [{ closesAt: null }, { closesAt: { gt: new Date() } }],
+        },
+        select: {
+          id: true,
+          title: true,
+          location: true,
+          workplaceType: true,
+          employmentType: true,
+          seniority: true,
+          skills: true,
+          publishedAt: true,
+          closesAt: true,
+        },
+        orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+        take: 8,
+      },
+      _count: { select: { members: true, rooms: true, assessments: true, jobs: true } },
     },
   });
 

@@ -6,6 +6,10 @@ export const COMPANY_MEMBER_ROLES = ["OWNER", "ADMIN", "RECRUITER", "HIRING_MANA
 export const ROOM_TYPES = ["PUBLIC", "PRIVATE", "INVITE_ONLY", "TOURNAMENT", "COMPANY_ASSESSMENT", "CLASSROOM", "RESEARCH"] as const;
 export const WORKSPACE_PRESETS = ["GENERAL", "SOFTWARE_ENGINEERING", "DATA_ANALYSIS", "DESIGN_REVIEW", "BUSINESS_CASE", "HR_INTERVIEW", "SALES_INTERVIEW", "RESEARCH", "CUSTOM"] as const;
 export const ROOM_TOOLS = ["VIDEO", "CHAT", "NOTES", "WHITEBOARD", "CODE"] as const;
+export const JOB_STATUSES = ["DRAFT", "OPEN", "CLOSED", "ARCHIVED"] as const;
+export const APPLICATION_STATUSES = ["APPLIED", "REVIEWING", "PROOF_SESSION", "FINAL_REVIEW", "OFFER", "HIRED", "REJECTED", "WITHDRAWN"] as const;
+export const WORKPLACE_TYPES = ["ONSITE", "HYBRID", "REMOTE"] as const;
+export const EMPLOYMENT_TYPES = ["FULL_TIME", "PART_TIME", "CONTRACT", "INTERNSHIP", "TEMPORARY"] as const;
 export const METRIC_KEYS = [
   "problemSolving", "logicalThinking", "creativity", "leadership", "communication",
   "consistency", "adaptability", "accuracy", "efficiency", "learningSpeed", "pressureHandling"
@@ -17,6 +21,10 @@ export type CompanyMemberRole = typeof COMPANY_MEMBER_ROLES[number];
 export type RoomType = typeof ROOM_TYPES[number];
 export type WorkspacePreset = typeof WORKSPACE_PRESETS[number];
 export type RoomTool = typeof ROOM_TOOLS[number];
+export type JobStatus = typeof JOB_STATUSES[number];
+export type ApplicationStatus = typeof APPLICATION_STATUSES[number];
+export type WorkplaceType = typeof WORKPLACE_TYPES[number];
+export type EmploymentType = typeof EMPLOYMENT_TYPES[number];
 export type MetricKey = typeof METRIC_KEYS[number];
 
 export const registerSchema = z.object({
@@ -118,6 +126,69 @@ export const joinRoomSchema = z.object({
   accessCode: z.string().max(64).optional(),
   inviteToken: z.string().max(256).optional(),
   asSpectator: z.boolean().default(false)
+});
+
+const jobFieldsSchema = z.object({
+  companyId: z.string().trim().min(1).max(80),
+  title: z.string().trim().min(3).max(140),
+  description: z.string().trim().min(40).max(15000),
+  location: z.string().trim().min(2).max(140),
+  country: z.string().trim().max(80).nullable().optional(),
+  workplaceType: z.enum(WORKPLACE_TYPES),
+  employmentType: z.enum(EMPLOYMENT_TYPES),
+  seniority: z.string().trim().max(80).nullable().optional(),
+  salaryMin: z.number().int().nonnegative().nullable().optional(),
+  salaryMax: z.number().int().nonnegative().nullable().optional(),
+  salaryCurrency: z.string().trim().length(3).transform((value) => value.toUpperCase()).nullable().optional(),
+  skills: z.array(z.string().trim().min(1).max(80)).max(25).default([]),
+  closesAt: z.string().datetime().nullable().optional(),
+  status: z.enum(["DRAFT", "OPEN"]).default("DRAFT")
+});
+
+function validateSalaryRange(
+  value: { salaryMin?: number | null; salaryMax?: number | null },
+  context: z.RefinementCtx,
+) {
+  if (value.salaryMin != null && value.salaryMax != null && value.salaryMax < value.salaryMin) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["salaryMax"],
+      message: "Maximum salary must be greater than or equal to minimum salary"
+    });
+  }
+}
+
+export const createJobSchema = jobFieldsSchema.superRefine(validateSalaryRange);
+
+export const updateJobSchema = jobFieldsSchema
+  .omit({ companyId: true, status: true })
+  .partial()
+  .extend({ status: z.enum(JOB_STATUSES).optional() })
+  .superRefine(validateSalaryRange);
+
+export const applyToJobSchema = z.object({
+  coverNote: z.string().trim().max(2500).nullable().optional()
+});
+
+export const updateApplicationSchema = z.object({
+  status: z.enum(APPLICATION_STATUSES),
+  companyNotes: z.string().trim().max(4000).nullable().optional()
+});
+
+export const applicationSessionSchema = z.object({
+  title: z.string().trim().min(3).max(120).optional(),
+  description: z.string().trim().max(2000).optional().default(""),
+  industry: z.string().trim().min(2).max(80).default("General"),
+  workspacePreset: z.enum(WORKSPACE_PRESETS).default("GENERAL"),
+  enabledTools: z.array(z.enum(ROOM_TOOLS)).min(1).max(5)
+}).superRefine((value, context) => {
+  if (!value.enabledTools.some((tool) => ["NOTES", "WHITEBOARD", "CODE"].includes(tool))) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["enabledTools"],
+      message: "A session needs at least one working surface: notes, whiteboard, or code"
+    });
+  }
 });
 
 export const createPostSchema = z.object({content: z.string().trim().min(1).max(5000)});

@@ -103,6 +103,75 @@ try {
             ON DELETE CASCADE ON UPDATE CASCADE;
         END IF;
       END $$;
+
+      DO $$
+      BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'JobStatus') THEN
+          CREATE TYPE "JobStatus" AS ENUM ('DRAFT', 'OPEN', 'CLOSED', 'ARCHIVED');
+        END IF;
+        IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'ApplicationStatus') THEN
+          CREATE TYPE "ApplicationStatus" AS ENUM ('APPLIED', 'REVIEWING', 'PROOF_SESSION', 'FINAL_REVIEW', 'OFFER', 'HIRED', 'REJECTED', 'WITHDRAWN');
+        END IF;
+      END $$;
+
+      CREATE TABLE IF NOT EXISTS "Job" (
+        "id" TEXT NOT NULL,
+        "companyId" TEXT NOT NULL,
+        "createdById" TEXT NOT NULL,
+        "title" TEXT NOT NULL,
+        "description" TEXT NOT NULL,
+        "location" TEXT NOT NULL,
+        "country" TEXT,
+        "workplaceType" TEXT NOT NULL,
+        "employmentType" TEXT NOT NULL,
+        "seniority" TEXT,
+        "salaryMin" INTEGER,
+        "salaryMax" INTEGER,
+        "salaryCurrency" TEXT,
+        "skills" JSONB,
+        "status" "JobStatus" NOT NULL DEFAULT 'DRAFT',
+        "publishedAt" TIMESTAMP(3),
+        "closesAt" TIMESTAMP(3),
+        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT "Job_pkey" PRIMARY KEY ("id"),
+        CONSTRAINT "Job_companyId_fkey" FOREIGN KEY ("companyId") REFERENCES "Company"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+        CONSTRAINT "Job_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE
+      );
+
+      CREATE TABLE IF NOT EXISTS "JobApplication" (
+        "id" TEXT NOT NULL,
+        "jobId" TEXT NOT NULL,
+        "userId" TEXT NOT NULL,
+        "status" "ApplicationStatus" NOT NULL DEFAULT 'APPLIED',
+        "coverNote" TEXT,
+        "companyNotes" TEXT,
+        "roomId" TEXT,
+        "appliedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        "reviewedAt" TIMESTAMP(3),
+        "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT "JobApplication_pkey" PRIMARY KEY ("id"),
+        CONSTRAINT "JobApplication_jobId_fkey" FOREIGN KEY ("jobId") REFERENCES "Job"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+        CONSTRAINT "JobApplication_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+        CONSTRAINT "JobApplication_roomId_fkey" FOREIGN KEY ("roomId") REFERENCES "Room"("id") ON DELETE SET NULL ON UPDATE CASCADE
+      );
+
+      CREATE TABLE IF NOT EXISTS "SavedJob" (
+        "userId" TEXT NOT NULL,
+        "jobId" TEXT NOT NULL,
+        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT "SavedJob_pkey" PRIMARY KEY ("userId", "jobId"),
+        CONSTRAINT "SavedJob_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+        CONSTRAINT "SavedJob_jobId_fkey" FOREIGN KEY ("jobId") REFERENCES "Job"("id") ON DELETE CASCADE ON UPDATE CASCADE
+      );
+
+      CREATE UNIQUE INDEX IF NOT EXISTS "JobApplication_roomId_key" ON "JobApplication" ("roomId");
+      CREATE UNIQUE INDEX IF NOT EXISTS "JobApplication_jobId_userId_key" ON "JobApplication" ("jobId", "userId");
+      CREATE INDEX IF NOT EXISTS "Job_status_publishedAt_idx" ON "Job" ("status", "publishedAt");
+      CREATE INDEX IF NOT EXISTS "Job_companyId_status_createdAt_idx" ON "Job" ("companyId", "status", "createdAt");
+      CREATE INDEX IF NOT EXISTS "JobApplication_jobId_status_updatedAt_idx" ON "JobApplication" ("jobId", "status", "updatedAt");
+      CREATE INDEX IF NOT EXISTS "JobApplication_userId_status_appliedAt_idx" ON "JobApplication" ("userId", "status", "appliedAt");
+      CREATE INDEX IF NOT EXISTS "SavedJob_userId_createdAt_idx" ON "SavedJob" ("userId", "createdAt");
     `);
   }
 } finally {

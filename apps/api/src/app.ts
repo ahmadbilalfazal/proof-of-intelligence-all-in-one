@@ -15,6 +15,7 @@ import { roomsRouter } from "./routes/rooms.js";
 import { socialRouter } from "./routes/social.js";
 import { challengesRouter } from "./routes/challenges.js";
 import { companyRouter } from "./routes/company.js";
+import { jobsRouter } from "./routes/jobs.js";
 import { adminRouter } from "./routes/admin.js";
 import {
   localStorageDownloadHandler,
@@ -96,6 +97,7 @@ app.use("/api/rooms", roomsRouter);
 app.use("/api/social", socialRouter);
 app.use("/api/challenges", challengesRouter);
 app.use("/api/company", companyRouter);
+app.use("/api/jobs", jobsRouter);
 app.use("/api/admin", adminRouter);
 app.use("/api/storage", storageRouter);
 app.use("/api/code", codeRouter);
