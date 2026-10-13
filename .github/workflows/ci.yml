@@ -54,6 +54,8 @@ jobs:
       - run: npm run db:generate
       - run: npm run build
       - run: node packages/db/dist/bootstrap.js
+      - name: Verify existing database upgrade path
+        run: node packages/db/dist/bootstrap.js
       - run: npm run typecheck
       - run: npm test
       - run: npm run lint
