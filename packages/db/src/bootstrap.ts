@@ -46,7 +46,7 @@ try {
         ADD COLUMN IF NOT EXISTS "enabledTools" JSONB,
         ADD COLUMN IF NOT EXISTS "companyId" TEXT;
 
-      DO $
+      DO $$
       BEGIN
         IF NOT EXISTS (
           SELECT 1 FROM pg_constraint WHERE conname = 'Room_companyId_fkey'
@@ -56,7 +56,7 @@ try {
             FOREIGN KEY ("companyId") REFERENCES "Company"("id")
             ON DELETE SET NULL ON UPDATE CASCADE;
         END IF;
-      END $;
+      END $$;
 
       DELETE FROM "RoomInvitation" older
       USING "RoomInvitation" newer
@@ -84,7 +84,7 @@ try {
       CREATE INDEX IF NOT EXISTS "CompanyJoinRequest_companyId_status_createdAt_idx"
         ON "CompanyJoinRequest" ("companyId", "status", "createdAt");
 
-      DO $
+      DO $$
       BEGIN
         IF NOT EXISTS (
           SELECT 1 FROM pg_constraint WHERE conname = 'CompanyJoinRequest_companyId_fkey'
@@ -102,7 +102,7 @@ try {
             FOREIGN KEY ("userId") REFERENCES "User"("id")
             ON DELETE CASCADE ON UPDATE CASCADE;
         END IF;
-      END $;
+      END $$;
     `);
   }
 } finally {
