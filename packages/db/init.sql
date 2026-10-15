@@ -37,6 +37,7 @@ CREATE TABLE "User" (
   "currentCompany" TEXT,
   "isStudent" BOOLEAN NOT NULL DEFAULT FALSE,
   "openToWork" BOOLEAN NOT NULL DEFAULT FALSE,
+  "opportunityPreferences" JSONB,
   "onboardingIntent" JSONB,
   "onboardingCompletedAt" TIMESTAMP(3),
   "university" TEXT,
@@ -97,8 +98,11 @@ CREATE TABLE "Experience" (
   "company" TEXT NOT NULL,
   "title" TEXT NOT NULL,
   "description" TEXT,
+  "employmentType" TEXT,
+  "location" TEXT,
   "startDate" TIMESTAMP(3) NOT NULL,
   "endDate" TIMESTAMP(3),
+  "current" BOOLEAN NOT NULL DEFAULT FALSE,
   CONSTRAINT "Experience_pkey" PRIMARY KEY ("id")
 );
 
@@ -108,6 +112,9 @@ CREATE TABLE "Education" (
   "institution" TEXT NOT NULL,
   "degree" TEXT NOT NULL,
   "field" TEXT,
+  "grade" TEXT,
+  "activities" TEXT,
+  "description" TEXT,
   "startDate" TIMESTAMP(3) NOT NULL,
   "endDate" TIMESTAMP(3),
   CONSTRAINT "Education_pkey" PRIMARY KEY ("id")
@@ -117,8 +124,13 @@ CREATE TABLE "Project" (
   "id" TEXT NOT NULL,
   "userId" TEXT NOT NULL,
   "name" TEXT NOT NULL,
+  "subtitle" TEXT,
   "description" TEXT NOT NULL,
   "url" TEXT,
+  "repoUrl" TEXT,
+  "imageUrl" TEXT,
+  "startDate" TIMESTAMP(3),
+  "endDate" TIMESTAMP(3),
   CONSTRAINT "Project_pkey" PRIMARY KEY ("id")
 );
 
@@ -127,8 +139,26 @@ CREATE TABLE "Achievement" (
   "userId" TEXT NOT NULL,
   "title" TEXT NOT NULL,
   "description" TEXT,
+  "type" TEXT NOT NULL DEFAULT 'ACHIEVEMENT',
+  "issuer" TEXT,
+  "credentialId" TEXT,
+  "url" TEXT,
   "occurredAt" TIMESTAMP(3) NOT NULL,
+  "expiresAt" TIMESTAMP(3),
   CONSTRAINT "Achievement_pkey" PRIMARY KEY ("id")
+);
+
+CREATE TABLE "FeaturedItem" (
+  "id" TEXT NOT NULL,
+  "userId" TEXT NOT NULL,
+  "type" TEXT NOT NULL,
+  "title" TEXT NOT NULL,
+  "description" TEXT,
+  "url" TEXT,
+  "referenceId" TEXT,
+  "sortOrder" INTEGER NOT NULL DEFAULT 0,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "FeaturedItem_pkey" PRIMARY KEY ("id")
 );
 
 CREATE TABLE "Badge" (
@@ -502,6 +532,16 @@ CREATE TABLE "RevenueEvent" (
   CONSTRAINT "RevenueEvent_pkey" PRIMARY KEY ("id")
 );
 
+CREATE INDEX "Experience_userId_startDate_idx" ON "Experience"("userId", "startDate");
+
+CREATE INDEX "Education_userId_startDate_idx" ON "Education"("userId", "startDate");
+
+CREATE INDEX "Project_userId_startDate_idx" ON "Project"("userId", "startDate");
+
+CREATE INDEX "Achievement_userId_occurredAt_idx" ON "Achievement"("userId", "occurredAt");
+
+CREATE INDEX "FeaturedItem_userId_sortOrder_idx" ON "FeaturedItem"("userId", "sortOrder");
+
 CREATE INDEX "AuthSession_userId_expiresAt_idx" ON "AuthSession"("userId", "expiresAt");
 
 CREATE INDEX "AuthSession_familyId_idx" ON "AuthSession"("familyId");
@@ -559,6 +599,8 @@ ALTER TABLE "Education" ADD CONSTRAINT "Education_userId_fkey" FOREIGN KEY ("use
 ALTER TABLE "Project" ADD CONSTRAINT "Project_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "Achievement" ADD CONSTRAINT "Achievement_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "FeaturedItem" ADD CONSTRAINT "FeaturedItem_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "UserBadge" ADD CONSTRAINT "UserBadge_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 

@@ -137,6 +137,70 @@ jobs:
             http://127.0.0.1:3000/api/users/me/onboarding)
           test "$member_onboarding_status" = "200"
 
+          member_me_status=$(curl --silent --show-error --max-time 15 \
+            --output /tmp/proof-member-me.json \
+            --write-out "%{http_code}" \
+            --header "Authorization: Bearer $member_token" \
+            http://127.0.0.1:3000/api/users/me)
+          test "$member_me_status" = "200"
+          member_id=$(node -e 'const x=require("/tmp/proof-member-me.json"); process.stdout.write(x.data.id)')
+
+          experience_status=$(curl --silent --show-error --max-time 15 \
+            --output /tmp/proof-experience.json \
+            --write-out "%{http_code}" \
+            --header "Content-Type: application/json" \
+            --header "Authorization: Bearer $member_token" \
+            --data '{"company":"CI Operations","title":"Operations Analyst","description":"Owned a cross-functional operating cadence and process improvement program.","employmentType":"Full-time","location":"Test City","startDate":"2025-01-01T00:00:00.000Z","endDate":null,"current":true}' \
+            http://127.0.0.1:3000/api/users/me/experiences)
+          test "$experience_status" = "201"
+
+          project_status=$(curl --silent --show-error --max-time 15 \
+            --output /tmp/proof-project.json \
+            --write-out "%{http_code}" \
+            --header "Content-Type: application/json" \
+            --header "Authorization: Bearer $member_token" \
+            --data '{"name":"CI Operating System","subtitle":"Cross-functional workflow redesign","description":"Designed a measurable operating workflow used across a multi-team program.","url":"https://example.com/ci-operations","repoUrl":null,"imageUrl":null,"startDate":"2025-03-01T00:00:00.000Z","endDate":null}' \
+            http://127.0.0.1:3000/api/users/me/projects)
+          test "$project_status" = "201"
+
+          achievement_status=$(curl --silent --show-error --max-time 15 \
+            --output /tmp/proof-achievement.json \
+            --write-out "%{http_code}" \
+            --header "Content-Type: application/json" \
+            --header "Authorization: Bearer $member_token" \
+            --data '{"title":"Operations Excellence Certificate","description":"Validated structured operations and stakeholder management.","type":"CERTIFICATION","issuer":"CI Institute","credentialId":"CI-OPS-001","url":"https://example.com/credential","occurredAt":"2025-06-01T00:00:00.000Z","expiresAt":null}' \
+            http://127.0.0.1:3000/api/users/me/achievements)
+          test "$achievement_status" = "201"
+
+          featured_status=$(curl --silent --show-error --max-time 15 \
+            --output /tmp/proof-featured.json \
+            --write-out "%{http_code}" \
+            --header "Content-Type: application/json" \
+            --header "Authorization: Bearer $member_token" \
+            --data '{"type":"LINK","title":"CI Operations Portfolio","description":"Selected operating work and measurable process improvements.","url":"https://example.com/ci-operations","referenceId":null,"sortOrder":0}' \
+            http://127.0.0.1:3000/api/users/me/featured)
+          test "$featured_status" = "201"
+
+          preferences_status=$(curl --silent --show-error --max-time 15 \
+            --output /tmp/proof-preferences.json \
+            --write-out "%{http_code}" \
+            --header "Content-Type: application/json" \
+            --header "Authorization: Bearer $member_token" \
+            --request PUT \
+            --data '{"openToWork":true,"desiredRoles":["Operations Lead"],"locations":["Test City","Remote"],"workplaceTypes":["HYBRID","REMOTE"],"employmentTypes":["FULL_TIME"],"noticePeriod":"30 days","salaryMin":90000,"salaryCurrency":"USD"}' \
+            http://127.0.0.1:3000/api/users/me/opportunity-preferences)
+          test "$preferences_status" = "200"
+
+          public_profile_status=$(curl --silent --show-error --max-time 15 \
+            --output /tmp/proof-public-profile.json \
+            --write-out "%{http_code}" \
+            "http://127.0.0.1:3000/api/users/$member_id")
+          test "$public_profile_status" = "200"
+          grep -q '"CI Operating System"' /tmp/proof-public-profile.json
+          grep -q '"Operations Excellence Certificate"' /tmp/proof-public-profile.json
+          grep -q '"CI Operations Portfolio"' /tmp/proof-public-profile.json
+          grep -q '"Operations Lead"' /tmp/proof-public-profile.json
+
           join_status=$(curl --silent --show-error --max-time 15 \
             --output /tmp/proof-join.json \
             --write-out "%{http_code}" \

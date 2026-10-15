@@ -100,6 +100,7 @@ model User {
   currentCompany        String?
   isStudent             Boolean                @default(false)
   openToWork            Boolean                @default(false)
+  opportunityPreferences Json?
   onboardingIntent      Json?
   onboardingCompletedAt DateTime?
   university            String?
@@ -121,6 +122,7 @@ model User {
   educations            Education[]
   projects              Project[]
   achievements          Achievement[]
+  featuredItems          FeaturedItem[]
   hostedRooms           Room[]                 @relation("RoomHost")
   roomParticipants      RoomParticipant[]
   roomEvents            RoomEvent[]
@@ -188,14 +190,19 @@ model UserSkill {
 }
 
 model Experience {
-  id          String    @id @default(cuid())
-  userId      String
-  company     String
-  title       String
-  description String?
-  startDate   DateTime
-  endDate     DateTime?
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id             String    @id @default(cuid())
+  userId         String
+  company        String
+  title          String
+  description    String?
+  employmentType String?
+  location       String?
+  startDate      DateTime
+  endDate        DateTime?
+  current        Boolean   @default(false)
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startDate])
 }
 
 model Education {
@@ -204,27 +211,61 @@ model Education {
   institution String
   degree      String
   field       String?
+  grade       String?
+  activities  String?
+  description String?
   startDate   DateTime
   endDate     DateTime?
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startDate])
 }
 
 model Project {
-  id          String @id @default(cuid())
+  id          String   @id @default(cuid())
   userId      String
   name        String
+  subtitle    String?
   description String
   url         String?
-  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  repoUrl     String?
+  imageUrl    String?
+  startDate   DateTime?
+  endDate     DateTime?
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startDate])
 }
 
 model Achievement {
+  id           String   @id @default(cuid())
+  userId       String
+  title        String
+  description  String?
+  type         String   @default("ACHIEVEMENT")
+  issuer       String?
+  credentialId String?
+  url          String?
+  occurredAt   DateTime
+  expiresAt    DateTime?
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, occurredAt])
+}
+
+model FeaturedItem {
   id          String   @id @default(cuid())
   userId      String
+  type        String
   title       String
   description String?
-  occurredAt  DateTime
+  url         String?
+  referenceId String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, sortOrder])
 }
 
 model Badge {

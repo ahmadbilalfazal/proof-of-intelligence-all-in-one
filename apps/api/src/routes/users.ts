@@ -1,6 +1,15 @@
 import { Router } from "express";
 import { prisma } from "@poi/db";
-import { onboardingSchema, profileSchema } from "@poi/shared";
+import {
+  achievementSchema,
+  educationSchema,
+  experienceSchema,
+  featuredItemSchema,
+  onboardingSchema,
+  opportunityPreferencesSchema,
+  profileSchema,
+  projectSchema,
+} from "@poi/shared";
 import { audit } from "../lib.js";
 import { requireAuth } from "../middleware.js";
 
@@ -20,7 +29,8 @@ usersRouter.get("/me", requireAuth, async (req, res) => {
       experiences: { orderBy: { startDate: "desc" } },
       educations: { orderBy: { startDate: "desc" } },
       projects: true,
-      achievements: true,
+      achievements: { orderBy: { occurredAt: "desc" } },
+      featuredItems: { orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }] },
       badges: { include: { badge: true } },
       companiesManaged: {
         include: {
@@ -164,6 +174,259 @@ usersRouter.put("/me/skills", requireAuth, async (req, res) => {
   res.status(204).send();
 });
 
+usersRouter.put("/me/opportunity-preferences", requireAuth, async (req, res) => {
+  const input = opportunityPreferencesSchema.parse(req.body);
+  const user = await prisma.user.update({
+    where: { id: req.auth!.id },
+    data: {
+      openToWork: input.openToWork,
+      opportunityPreferences: {
+        desiredRoles: input.desiredRoles,
+        locations: input.locations,
+        workplaceTypes: input.workplaceTypes,
+        employmentTypes: input.employmentTypes,
+        noticePeriod: input.noticePeriod ?? null,
+        salaryMin: input.salaryMin ?? null,
+        salaryCurrency: input.salaryCurrency ?? null,
+      },
+    },
+  });
+  res.json({ data: user, requestId: req.requestId });
+});
+
+usersRouter.post("/me/experiences", requireAuth, async (req, res) => {
+  const input = experienceSchema.parse(req.body);
+  const data = await prisma.experience.create({
+    data: {
+      userId: req.auth!.id,
+      company: input.company,
+      title: input.title,
+      description: input.description ?? null,
+      employmentType: input.employmentType ?? null,
+      location: input.location ?? null,
+      startDate: new Date(input.startDate),
+      endDate: input.current || !input.endDate ? null : new Date(input.endDate),
+      current: input.current,
+    },
+  });
+  res.status(201).json({ data, requestId: req.requestId });
+});
+
+usersRouter.patch("/me/experiences/:experienceId", requireAuth, async (req, res) => {
+  const id = String(req.params.experienceId);
+  const existing = await prisma.experience.findFirst({ where: { id, userId: req.auth!.id } });
+  if (!existing) {
+    return res.status(404).json({
+      error: { code: "EXPERIENCE_NOT_FOUND", message: "Experience not found" },
+      requestId: req.requestId,
+    });
+  }
+  const input = experienceSchema.parse(req.body);
+  const data = await prisma.experience.update({
+    where: { id },
+    data: {
+      company: input.company,
+      title: input.title,
+      description: input.description ?? null,
+      employmentType: input.employmentType ?? null,
+      location: input.location ?? null,
+      startDate: new Date(input.startDate),
+      endDate: input.current || !input.endDate ? null : new Date(input.endDate),
+      current: input.current,
+    },
+  });
+  res.json({ data, requestId: req.requestId });
+});
+
+usersRouter.delete("/me/experiences/:experienceId", requireAuth, async (req, res) => {
+  await prisma.experience.deleteMany({
+    where: { id: String(req.params.experienceId), userId: req.auth!.id },
+  });
+  res.status(204).send();
+});
+
+usersRouter.post("/me/educations", requireAuth, async (req, res) => {
+  const input = educationSchema.parse(req.body);
+  const data = await prisma.education.create({
+    data: {
+      userId: req.auth!.id,
+      institution: input.institution,
+      degree: input.degree,
+      field: input.field ?? null,
+      grade: input.grade ?? null,
+      activities: input.activities ?? null,
+      description: input.description ?? null,
+      startDate: new Date(input.startDate),
+      endDate: input.endDate ? new Date(input.endDate) : null,
+    },
+  });
+  res.status(201).json({ data, requestId: req.requestId });
+});
+
+usersRouter.patch("/me/educations/:educationId", requireAuth, async (req, res) => {
+  const id = String(req.params.educationId);
+  const existing = await prisma.education.findFirst({ where: { id, userId: req.auth!.id } });
+  if (!existing) {
+    return res.status(404).json({
+      error: { code: "EDUCATION_NOT_FOUND", message: "Education not found" },
+      requestId: req.requestId,
+    });
+  }
+  const input = educationSchema.parse(req.body);
+  const data = await prisma.education.update({
+    where: { id },
+    data: {
+      institution: input.institution,
+      degree: input.degree,
+      field: input.field ?? null,
+      grade: input.grade ?? null,
+      activities: input.activities ?? null,
+      description: input.description ?? null,
+      startDate: new Date(input.startDate),
+      endDate: input.endDate ? new Date(input.endDate) : null,
+    },
+  });
+  res.json({ data, requestId: req.requestId });
+});
+
+usersRouter.delete("/me/educations/:educationId", requireAuth, async (req, res) => {
+  await prisma.education.deleteMany({
+    where: { id: String(req.params.educationId), userId: req.auth!.id },
+  });
+  res.status(204).send();
+});
+
+usersRouter.post("/me/projects", requireAuth, async (req, res) => {
+  const input = projectSchema.parse(req.body);
+  const data = await prisma.project.create({
+    data: {
+      userId: req.auth!.id,
+      name: input.name,
+      subtitle: input.subtitle ?? null,
+      description: input.description,
+      url: input.url ?? null,
+      repoUrl: input.repoUrl ?? null,
+      imageUrl: input.imageUrl ?? null,
+      startDate: input.startDate ? new Date(input.startDate) : null,
+      endDate: input.endDate ? new Date(input.endDate) : null,
+    },
+  });
+  res.status(201).json({ data, requestId: req.requestId });
+});
+
+usersRouter.patch("/me/projects/:projectId", requireAuth, async (req, res) => {
+  const id = String(req.params.projectId);
+  const existing = await prisma.project.findFirst({ where: { id, userId: req.auth!.id } });
+  if (!existing) {
+    return res.status(404).json({
+      error: { code: "PROJECT_NOT_FOUND", message: "Project not found" },
+      requestId: req.requestId,
+    });
+  }
+  const input = projectSchema.parse(req.body);
+  const data = await prisma.project.update({
+    where: { id },
+    data: {
+      name: input.name,
+      subtitle: input.subtitle ?? null,
+      description: input.description,
+      url: input.url ?? null,
+      repoUrl: input.repoUrl ?? null,
+      imageUrl: input.imageUrl ?? null,
+      startDate: input.startDate ? new Date(input.startDate) : null,
+      endDate: input.endDate ? new Date(input.endDate) : null,
+    },
+  });
+  res.json({ data, requestId: req.requestId });
+});
+
+usersRouter.delete("/me/projects/:projectId", requireAuth, async (req, res) => {
+  await prisma.project.deleteMany({
+    where: { id: String(req.params.projectId), userId: req.auth!.id },
+  });
+  res.status(204).send();
+});
+
+usersRouter.post("/me/achievements", requireAuth, async (req, res) => {
+  const input = achievementSchema.parse(req.body);
+  const data = await prisma.achievement.create({
+    data: {
+      userId: req.auth!.id,
+      title: input.title,
+      description: input.description ?? null,
+      type: input.type,
+      issuer: input.issuer ?? null,
+      credentialId: input.credentialId ?? null,
+      url: input.url ?? null,
+      occurredAt: new Date(input.occurredAt),
+      expiresAt: input.expiresAt ? new Date(input.expiresAt) : null,
+    },
+  });
+  res.status(201).json({ data, requestId: req.requestId });
+});
+
+usersRouter.patch("/me/achievements/:achievementId", requireAuth, async (req, res) => {
+  const id = String(req.params.achievementId);
+  const existing = await prisma.achievement.findFirst({ where: { id, userId: req.auth!.id } });
+  if (!existing) {
+    return res.status(404).json({
+      error: { code: "ACHIEVEMENT_NOT_FOUND", message: "Achievement not found" },
+      requestId: req.requestId,
+    });
+  }
+  const input = achievementSchema.parse(req.body);
+  const data = await prisma.achievement.update({
+    where: { id },
+    data: {
+      title: input.title,
+      description: input.description ?? null,
+      type: input.type,
+      issuer: input.issuer ?? null,
+      credentialId: input.credentialId ?? null,
+      url: input.url ?? null,
+      occurredAt: new Date(input.occurredAt),
+      expiresAt: input.expiresAt ? new Date(input.expiresAt) : null,
+    },
+  });
+  res.json({ data, requestId: req.requestId });
+});
+
+usersRouter.delete("/me/achievements/:achievementId", requireAuth, async (req, res) => {
+  await prisma.achievement.deleteMany({
+    where: { id: String(req.params.achievementId), userId: req.auth!.id },
+  });
+  res.status(204).send();
+});
+
+usersRouter.post("/me/featured", requireAuth, async (req, res) => {
+  const input = featuredItemSchema.parse(req.body);
+  const data = await prisma.featuredItem.create({
+    data: { userId: req.auth!.id, ...input },
+  });
+  res.status(201).json({ data, requestId: req.requestId });
+});
+
+usersRouter.patch("/me/featured/:featuredId", requireAuth, async (req, res) => {
+  const id = String(req.params.featuredId);
+  const existing = await prisma.featuredItem.findFirst({ where: { id, userId: req.auth!.id } });
+  if (!existing) {
+    return res.status(404).json({
+      error: { code: "FEATURED_NOT_FOUND", message: "Featured item not found" },
+      requestId: req.requestId,
+    });
+  }
+  const input = featuredItemSchema.parse(req.body);
+  const data = await prisma.featuredItem.update({ where: { id }, data: input });
+  res.json({ data, requestId: req.requestId });
+});
+
+usersRouter.delete("/me/featured/:featuredId", requireAuth, async (req, res) => {
+  await prisma.featuredItem.deleteMany({
+    where: { id: String(req.params.featuredId), userId: req.auth!.id },
+  });
+  res.status(204).send();
+});
+
 usersRouter.get("/me/notifications", requireAuth, async (req, res) => {
   const data = await prisma.notification.findMany({
     where: { userId: req.auth!.id },
@@ -249,7 +512,8 @@ usersRouter.get("/:id", async (req, res) => {
       experiences: { orderBy: { startDate: "desc" } },
       educations: { orderBy: { startDate: "desc" } },
       projects: true,
-      achievements: true,
+      achievements: { orderBy: { occurredAt: "desc" } },
+      featuredItems: { orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }] },
       badges: { include: { badge: true } },
       companiesManaged: {
         include: {
@@ -285,7 +549,24 @@ usersRouter.get("/:id", async (req, res) => {
   }
 
   const { email, passwordHash, totpSecret, totpEnabled, ...safe } = user;
-  res.json({ data: safe, requestId: req.requestId });
+  const preferences =
+    safe.openToWork && safe.opportunityPreferences && typeof safe.opportunityPreferences === "object"
+      ? safe.opportunityPreferences as Record<string, unknown>
+      : null;
+  const publicPreferences = preferences
+    ? {
+        desiredRoles: preferences.desiredRoles ?? [],
+        locations: preferences.locations ?? [],
+        workplaceTypes: preferences.workplaceTypes ?? [],
+        employmentTypes: preferences.employmentTypes ?? [],
+        noticePeriod: preferences.noticePeriod ?? null,
+      }
+    : null;
+
+  res.json({
+    data: { ...safe, opportunityPreferences: publicPreferences },
+    requestId: req.requestId,
+  });
 });
 
 usersRouter.post("/:id/follow", requireAuth, async (req, res) => {

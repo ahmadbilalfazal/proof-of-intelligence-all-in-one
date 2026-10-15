@@ -74,31 +74,69 @@ export async function seedDatabase(): Promise<void> {
   for(const [name,level] of [["Product Strategy",5],["Data Storytelling",4],["System Design",4]] as const){const skill=await prisma.skill.upsert({where:{name},update:{},create:{name}});await prisma.userSkill.upsert({where:{userId_skillId:{userId:admin.id,skillId:skill.id}},update:{level},create:{userId:admin.id,skillId:skill.id,level}})}
 
   const profiles=[
-    {id:"exp-maya",userId:"demo-maya",company:"Cohere Systems",title:"Staff AI Systems Engineer",description:"Leads reliability and evaluation infrastructure for production agents.",startDate:ago(760)},
-    {id:"exp-idris",userId:"demo-idris",company:"CloudScale",title:"Senior Distributed Systems Engineer",description:"Owns multi-region rate limiting and control-plane reliability.",startDate:ago(900)},
-    {id:"exp-aisha",userId:"demo-aisha",company:"Frontier Research Lab",title:"Applied Research Scientist",description:"Develops multimodal evaluation methods and human feedback studies.",startDate:ago(620)},
-    {id:"exp-sofia",userId:"demo-sofia",company:"Forma Tools",title:"Principal Product Designer",description:"Designs collaborative products for engineering and operations teams.",startDate:ago(1050)},
-    {id:"exp-noah",userId:"demo-noah",company:"SignalWorks",title:"Lead Data Scientist",description:"Builds decision models for pricing, risk, and growth.",startDate:ago(820)},
-    {id:"exp-kenji",userId:"demo-kenji",company:"Aegis Cloud",title:"Security Engineer",description:"Leads adversarial reviews and incident simulations.",startDate:ago(700)},
+    {id:"exp-maya",userId:"demo-maya",company:"Cohere Systems",title:"Staff AI Systems Engineer",description:"Leads reliability and evaluation infrastructure for production agents. Built recovery-aware evaluation workflows used across production releases.",employmentType:"Full-time",location:"Singapore",startDate:ago(760),current:true},
+    {id:"exp-idris",userId:"demo-idris",company:"CloudScale",title:"Senior Distributed Systems Engineer",description:"Owns multi-region rate limiting and control-plane reliability for latency-sensitive infrastructure.",employmentType:"Full-time",location:"Islamabad, Pakistan",startDate:ago(900),current:true},
+    {id:"exp-aisha",userId:"demo-aisha",company:"Frontier Research Lab",title:"Applied Research Scientist",description:"Develops multimodal evaluation methods and human feedback studies for high-stakes reasoning systems.",employmentType:"Full-time",location:"Lahore, Pakistan",startDate:ago(620),current:true},
+    {id:"exp-sofia",userId:"demo-sofia",company:"Forma Tools",title:"Principal Product Designer",description:"Designs collaborative products for engineering and operations teams, from research through shipped interaction systems.",employmentType:"Full-time",location:"Barcelona, Spain",startDate:ago(1050),current:true},
+    {id:"exp-noah",userId:"demo-noah",company:"SignalWorks",title:"Lead Data Scientist",description:"Builds decision models for pricing, risk, and growth and translates uncertainty for executive teams.",employmentType:"Full-time",location:"London, United Kingdom",startDate:ago(820),current:true},
+    {id:"exp-kenji",userId:"demo-kenji",company:"Aegis Cloud",title:"Security Engineer",description:"Leads adversarial reviews, threat modeling, and incident simulations across cloud infrastructure.",employmentType:"Full-time",location:"Tokyo, Japan",startDate:ago(700),current:true},
   ];
   for(const row of profiles) await prisma.experience.upsert({where:{id:row.id},update:row,create:row});
   for(const row of [
-    {id:"edu-maya",userId:"demo-maya",institution:"National University of Singapore",degree:"MSc",field:"Computer Science",startDate:ago(2200),endDate:ago(1500)},
-    {id:"edu-idris",userId:"demo-idris",institution:"NUST",degree:"BS",field:"Computer Engineering",startDate:ago(2500),endDate:ago(1100)},
-    {id:"edu-aisha",userId:"demo-aisha",institution:"LUMS",degree:"MPhil",field:"Computer Science",startDate:ago(1800),endDate:ago(900)},
-    {id:"edu-sofia",userId:"demo-sofia",institution:"IED Barcelona",degree:"MA",field:"Interaction Design",startDate:ago(2400),endDate:ago(1600)},
+    {id:"edu-maya",userId:"demo-maya",institution:"National University of Singapore",degree:"MSc",field:"Computer Science",grade:"Distinction",activities:"AI safety reading group · Systems research",description:"Focused on distributed AI systems and evaluation.",startDate:ago(2200),endDate:ago(1500)},
+    {id:"edu-idris",userId:"demo-idris",institution:"NUST",degree:"BS",field:"Computer Engineering",grade:"Magna Cum Laude",activities:"Systems society · Programming team",description:"Concentrated on distributed systems, operating systems, and networks.",startDate:ago(2500),endDate:ago(1100)},
+    {id:"edu-aisha",userId:"demo-aisha",institution:"LUMS",degree:"MPhil",field:"Computer Science",grade:null,activities:"Machine learning research group",description:"Research in multimodal reasoning and human-in-the-loop evaluation.",startDate:ago(1800),endDate:ago(900)},
+    {id:"edu-sofia",userId:"demo-sofia",institution:"IED Barcelona",degree:"MA",field:"Interaction Design",grade:null,activities:"Design systems studio",description:"Studied interaction systems for complex professional workflows.",startDate:ago(2400),endDate:ago(1600)},
   ]) await prisma.education.upsert({where:{id:row.id},update:row,create:row});
   for(const row of [
-    {id:"project-maya",userId:"demo-maya",name:"TraceBench",description:"Open evaluation harness for multi-step agent reliability and recovery behavior.",url:"https://example.com/tracebench"},
-    {id:"project-idris",userId:"demo-idris",name:"QuorumGate",description:"A globally distributed rate-limit control plane with bounded inconsistency.",url:"https://example.com/quorumgate"},
-    {id:"project-sofia",userId:"demo-sofia",name:"Decision Canvas",description:"A collaborative visual system for documenting high-stakes product decisions.",url:"https://example.com/decision-canvas"},
-    {id:"project-noah",userId:"demo-noah",name:"Uncertainty Notes",description:"Decision-science toolkit for communicating model uncertainty to leadership.",url:"https://example.com/uncertainty"},
+    {id:"project-maya",userId:"demo-maya",name:"TraceBench",subtitle:"Agent reliability evaluation harness",description:"Open evaluation harness for multi-step agent reliability and recovery behavior.",url:"https://example.com/tracebench",repoUrl:"https://github.com/example/tracebench",startDate:ago(420),endDate:null},
+    {id:"project-idris",userId:"demo-idris",name:"QuorumGate",subtitle:"Distributed control plane",description:"A globally distributed rate-limit control plane with bounded inconsistency.",url:"https://example.com/quorumgate",repoUrl:"https://github.com/example/quorumgate",startDate:ago(500),endDate:null},
+    {id:"project-sofia",userId:"demo-sofia",name:"Decision Canvas",subtitle:"Collaborative decision system",description:"A collaborative visual system for documenting high-stakes product decisions.",url:"https://example.com/decision-canvas",repoUrl:null,startDate:ago(360),endDate:ago(40)},
+    {id:"project-noah",userId:"demo-noah",name:"Uncertainty Notes",subtitle:"Decision intelligence toolkit",description:"Decision-science toolkit for communicating model uncertainty to leadership.",url:"https://example.com/uncertainty",repoUrl:null,startDate:ago(300),endDate:null},
   ]) await prisma.project.upsert({where:{id:row.id},update:row,create:row});
   for(const row of [
-    {id:"ach-maya",userId:"demo-maya",title:"Best Applied AI Paper",description:"Recognized for work on recovery-aware agent evaluation.",occurredAt:ago(120)},
-    {id:"ach-idris",userId:"demo-idris",title:"Global Reliability Award",description:"Led incident prevention work across three regions.",occurredAt:ago(210)},
-    {id:"ach-aisha",userId:"demo-aisha",title:"Young Researcher Fellowship",description:"Awarded for multimodal reasoning research.",occurredAt:ago(340)},
+    {id:"ach-maya",userId:"demo-maya",title:"Best Applied AI Paper",description:"Recognized for work on recovery-aware agent evaluation.",type:"AWARD",issuer:"Applied AI Systems Conference",credentialId:null,url:"https://example.com/awards/applied-ai",occurredAt:ago(120),expiresAt:null},
+    {id:"ach-idris",userId:"demo-idris",title:"Global Reliability Award",description:"Led incident prevention work across three regions.",type:"AWARD",issuer:"CloudScale Engineering",credentialId:null,url:null,occurredAt:ago(210),expiresAt:null},
+    {id:"ach-aisha",userId:"demo-aisha",title:"Young Researcher Fellowship",description:"Awarded for multimodal reasoning research.",type:"ACHIEVEMENT",issuer:"Frontier Research Foundation",credentialId:"FRF-2026-118",url:"https://example.com/fellowships",occurredAt:ago(340),expiresAt:null},
   ]) await prisma.achievement.upsert({where:{id:row.id},update:row,create:row});
+
+  for(const row of [
+    {id:"featured-maya-trace",userId:"demo-maya",type:"PROJECT",title:"TraceBench",description:"Recovery-aware agent evaluation work used to explain how I approach reliability.",url:"https://example.com/tracebench",referenceId:"project-maya",sortOrder:0},
+    {id:"featured-maya-proof",userId:"demo-maya",type:"PROOF",title:"Agent recovery red-team",description:"Live evidence from a high-pressure recovery session.",url:null,referenceId:"room-live-agent",sortOrder:1},
+    {id:"featured-idris-quorum",userId:"demo-idris",type:"PROJECT",title:"QuorumGate",description:"Distributed rate limiting with explicit consistency tradeoffs.",url:"https://example.com/quorumgate",referenceId:"project-idris",sortOrder:0},
+    {id:"featured-sofia-canvas",userId:"demo-sofia",type:"PROJECT",title:"Decision Canvas",description:"A shipped collaboration system for complex product decisions.",url:"https://example.com/decision-canvas",referenceId:"project-sofia",sortOrder:0},
+  ]) await prisma.featuredItem.upsert({where:{id:row.id},update:row,create:row});
+
+  await prisma.user.update({
+    where:{id:"demo-maya"},
+    data:{
+      openToWork:true,
+      opportunityPreferences:{
+        desiredRoles:["Staff AI Engineer","AI Reliability Lead"],
+        locations:["Singapore","Remote"],
+        workplaceTypes:["HYBRID","REMOTE"],
+        employmentTypes:["FULL_TIME"],
+        noticePeriod:"30 days",
+        salaryMin:null,
+        salaryCurrency:null,
+      },
+    },
+  });
+  await prisma.user.update({
+    where:{id:"demo-idris"},
+    data:{
+      openToWork:true,
+      opportunityPreferences:{
+        desiredRoles:["Senior Distributed Systems Engineer","Platform Engineer"],
+        locations:["Pakistan","Remote"],
+        workplaceTypes:["REMOTE","HYBRID"],
+        employmentTypes:["FULL_TIME","CONTRACT"],
+        noticePeriod:"30 days",
+        salaryMin:null,
+        salaryCurrency:null,
+      },
+    },
+  });
 
   const challenges=[
     {id:"seed-distributed-rate-limiter",title:"Distributed Rate Limiter",description:"Design and defend a globally distributed limiter with correctness, failure handling, fairness, and observability.",category:"System Design",difficulty:ChallengeDifficulty.ADVANCED,sponsoredBy:"Atlas Labs",days:18},

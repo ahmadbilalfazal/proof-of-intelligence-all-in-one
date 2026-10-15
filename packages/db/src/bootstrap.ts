@@ -25,8 +25,64 @@ try {
         ADD COLUMN IF NOT EXISTS "currentCompany" TEXT,
         ADD COLUMN IF NOT EXISTS "isStudent" BOOLEAN NOT NULL DEFAULT FALSE,
         ADD COLUMN IF NOT EXISTS "openToWork" BOOLEAN NOT NULL DEFAULT FALSE,
+        ADD COLUMN IF NOT EXISTS "opportunityPreferences" JSONB,
         ADD COLUMN IF NOT EXISTS "onboardingIntent" JSONB,
         ADD COLUMN IF NOT EXISTS "onboardingCompletedAt" TIMESTAMP(3);
+
+      ALTER TABLE "Experience"
+        ADD COLUMN IF NOT EXISTS "employmentType" TEXT,
+        ADD COLUMN IF NOT EXISTS "location" TEXT,
+        ADD COLUMN IF NOT EXISTS "current" BOOLEAN NOT NULL DEFAULT FALSE;
+
+      ALTER TABLE "Education"
+        ADD COLUMN IF NOT EXISTS "grade" TEXT,
+        ADD COLUMN IF NOT EXISTS "activities" TEXT,
+        ADD COLUMN IF NOT EXISTS "description" TEXT;
+
+      ALTER TABLE "Project"
+        ADD COLUMN IF NOT EXISTS "subtitle" TEXT,
+        ADD COLUMN IF NOT EXISTS "repoUrl" TEXT,
+        ADD COLUMN IF NOT EXISTS "imageUrl" TEXT,
+        ADD COLUMN IF NOT EXISTS "startDate" TIMESTAMP(3),
+        ADD COLUMN IF NOT EXISTS "endDate" TIMESTAMP(3);
+
+      ALTER TABLE "Achievement"
+        ADD COLUMN IF NOT EXISTS "type" TEXT NOT NULL DEFAULT 'ACHIEVEMENT',
+        ADD COLUMN IF NOT EXISTS "issuer" TEXT,
+        ADD COLUMN IF NOT EXISTS "credentialId" TEXT,
+        ADD COLUMN IF NOT EXISTS "url" TEXT,
+        ADD COLUMN IF NOT EXISTS "expiresAt" TIMESTAMP(3);
+
+      CREATE TABLE IF NOT EXISTS "FeaturedItem" (
+        "id" TEXT NOT NULL,
+        "userId" TEXT NOT NULL,
+        "type" TEXT NOT NULL,
+        "title" TEXT NOT NULL,
+        "description" TEXT,
+        "url" TEXT,
+        "referenceId" TEXT,
+        "sortOrder" INTEGER NOT NULL DEFAULT 0,
+        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT "FeaturedItem_pkey" PRIMARY KEY ("id")
+      );
+
+      CREATE INDEX IF NOT EXISTS "Experience_userId_startDate_idx" ON "Experience" ("userId", "startDate");
+      CREATE INDEX IF NOT EXISTS "Education_userId_startDate_idx" ON "Education" ("userId", "startDate");
+      CREATE INDEX IF NOT EXISTS "Project_userId_startDate_idx" ON "Project" ("userId", "startDate");
+      CREATE INDEX IF NOT EXISTS "Achievement_userId_occurredAt_idx" ON "Achievement" ("userId", "occurredAt");
+      CREATE INDEX IF NOT EXISTS "FeaturedItem_userId_sortOrder_idx" ON "FeaturedItem" ("userId", "sortOrder");
+
+      DO $$
+      BEGIN
+        IF NOT EXISTS (
+          SELECT 1 FROM pg_constraint WHERE conname = 'FeaturedItem_userId_fkey'
+        ) THEN
+          ALTER TABLE "FeaturedItem"
+            ADD CONSTRAINT "FeaturedItem_userId_fkey"
+            FOREIGN KEY ("userId") REFERENCES "User"("id")
+            ON DELETE CASCADE ON UPDATE CASCADE;
+        END IF;
+      END $$;
 
       ALTER TABLE "Company"
         ADD COLUMN IF NOT EXISTS "tagline" TEXT,

@@ -5,14 +5,20 @@ import { FormEvent, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  Award,
+  BriefcaseBusiness,
+  CalendarDays,
   Check,
   Building2,
+  ExternalLink,
   Github,
   Globe,
   Linkedin,
+  GraduationCap,
   MessageSquare,
   Pencil,
   ShieldCheck,
+  Star,
   UserMinus,
   UserPlus,
   X,
@@ -20,6 +26,7 @@ import {
 import { api } from "@/lib/api";
 import { Avatar, Badge, Metric, SectionHeader } from "@/components/ui";
 import { useAuth } from "@/components/auth-provider";
+import { ProfileBuilder } from "@/components/profile-builder";
 
 type EditProfile = {
   name: string;
@@ -289,6 +296,8 @@ export default function Profile() {
         </section>
       )}
 
+      {ownProfile && <ProfileBuilder profile={user} />}
+
       <div className="mt-4 two-column-main">
         <main className="space-y-4">
           <section className="section-card">
@@ -304,6 +313,31 @@ export default function Profile() {
               </div>
             </div>
           </section>
+
+          {user.featuredItems?.length > 0 && (
+            <section className="section-card">
+              <SectionHeader title="Featured" description="Work and evidence this person wants you to see first." />
+              <div className="grid gap-3 p-4 sm:grid-cols-2">
+                {user.featuredItems.map((item: any) => (
+                  <a
+                    key={item.id}
+                    href={item.url || (item.type === "PROOF" && item.referenceId ? `/rooms/${item.referenceId}` : "#")}
+                    target={item.url ? "_blank" : undefined}
+                    rel={item.url ? "noreferrer" : undefined}
+                    className="rounded-md border p-4 transition hover:bg-[var(--surface-2)]"
+                    style={{ borderColor: "var(--line)" }}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge><Star size={10} /> {item.type}</Badge>
+                      {(item.url || item.referenceId) && <ExternalLink size={13} className="subtle-text" />}
+                    </div>
+                    <div className="mt-3 text-sm font-semibold">{item.title}</div>
+                    {item.description && <p className="mt-1.5 text-xs leading-5 subtle-text">{item.description}</p>}
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
 
           {user.companiesManaged?.length > 0 && (
             <section className="section-card">
@@ -327,20 +361,51 @@ export default function Profile() {
             </section>
           )}
 
-          {(user.experiences?.length > 0 || user.educations?.length > 0) && (
+          {user.experiences?.length > 0 && (
             <section className="section-card">
-              <SectionHeader title="Background" />
-              {user.experiences?.map((item: any) => (
+              <SectionHeader title="Experience" />
+              {user.experiences.map((item: any) => (
                 <div key={item.id} className="border-b p-4 last:border-b-0" style={{ borderColor: "var(--line)" }}>
-                  <div className="text-sm font-semibold">{item.title}</div>
-                  <div className="mt-1 text-xs subtle-text">{item.company}</div>
-                  {item.description && <p className="mt-2 text-xs leading-5 subtle-text">{item.description}</p>}
+                  <div className="flex items-start gap-3">
+                    <div className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-md border" style={{ borderColor: "var(--line)", background: "var(--surface-2)" }}>
+                      <BriefcaseBusiness size={14} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-semibold">{item.title}</div>
+                      <div className="mt-1 text-xs">{item.company}</div>
+                      <div className="mt-1 flex flex-wrap gap-x-2 gap-y-1 text-[10px] subtle-text">
+                        <span>{new Date(item.startDate).toLocaleDateString(undefined, { month: "short", year: "numeric" })} – {item.current ? "Present" : item.endDate ? new Date(item.endDate).toLocaleDateString(undefined, { month: "short", year: "numeric" }) : "Present"}</span>
+                        {item.employmentType && <span>· {item.employmentType}</span>}
+                        {item.location && <span>· {item.location}</span>}
+                      </div>
+                      {item.description && <p className="mt-2 text-xs leading-5 subtle-text">{item.description}</p>}
+                    </div>
+                  </div>
                 </div>
               ))}
-              {user.educations?.map((item: any) => (
+            </section>
+          )}
+
+          {user.educations?.length > 0 && (
+            <section className="section-card">
+              <SectionHeader title="Education" />
+              {user.educations.map((item: any) => (
                 <div key={item.id} className="border-b p-4 last:border-b-0" style={{ borderColor: "var(--line)" }}>
-                  <div className="text-sm font-semibold">{item.institution}</div>
-                  <div className="mt-1 text-xs subtle-text">{[item.degree, item.field].filter(Boolean).join(" · ")}</div>
+                  <div className="flex items-start gap-3">
+                    <div className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-md border" style={{ borderColor: "var(--line)", background: "var(--surface-2)" }}>
+                      <GraduationCap size={14} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-semibold">{item.institution}</div>
+                      <div className="mt-1 text-xs subtle-text">{[item.degree, item.field].filter(Boolean).join(" · ")}</div>
+                      <div className="mt-1 flex flex-wrap gap-x-2 text-[10px] subtle-text">
+                        <span>{new Date(item.startDate).getFullYear()} – {item.endDate ? new Date(item.endDate).getFullYear() : "Present"}</span>
+                        {item.grade && <span>· {item.grade}</span>}
+                      </div>
+                      {item.activities && <div className="mt-2 text-xs subtle-text">{item.activities}</div>}
+                      {item.description && <p className="mt-2 text-xs leading-5 subtle-text">{item.description}</p>}
+                    </div>
+                  </div>
                 </div>
               ))}
             </section>
@@ -348,12 +413,51 @@ export default function Profile() {
 
           {user.projects?.length > 0 && (
             <section className="section-card">
-              <SectionHeader title="Projects" />
+              <SectionHeader title="Projects & portfolio" description="Work this person can show, not just describe." />
               {user.projects.map((project: any) => (
                 <div key={project.id} className="border-b p-4 last:border-b-0" style={{ borderColor: "var(--line)" }}>
                   <div className="text-sm font-semibold">{project.name}</div>
-                  {project.description && <p className="mt-1.5 text-xs leading-5 subtle-text">{project.description}</p>}
-                  {project.url && <a className="mt-2 inline-block text-xs link-blue" href={project.url} target="_blank" rel="noreferrer">View project</a>}
+                  {project.subtitle && <div className="mt-1 text-xs subtle-text">{project.subtitle}</div>}
+                  {(project.startDate || project.endDate) && (
+                    <div className="mt-1 flex items-center gap-1 text-[10px] subtle-text">
+                      <CalendarDays size={11} />
+                      {project.startDate ? new Date(project.startDate).toLocaleDateString(undefined, { month: "short", year: "numeric" }) : ""}
+                      {project.startDate && project.endDate ? " – " : ""}
+                      {project.endDate ? new Date(project.endDate).toLocaleDateString(undefined, { month: "short", year: "numeric" }) : ""}
+                    </div>
+                  )}
+                  {project.description && <p className="mt-2 text-xs leading-5 subtle-text">{project.description}</p>}
+                  <div className="mt-3 flex gap-3">
+                    {project.url && <a className="inline-flex items-center gap-1 text-xs link-blue" href={project.url} target="_blank" rel="noreferrer">View project <ExternalLink size={11} /></a>}
+                    {project.repoUrl && <a className="inline-flex items-center gap-1 text-xs link-blue" href={project.repoUrl} target="_blank" rel="noreferrer"><Github size={12} /> Repository</a>}
+                  </div>
+                </div>
+              ))}
+            </section>
+          )}
+
+          {user.achievements?.length > 0 && (
+            <section className="section-card">
+              <SectionHeader title="Credentials & achievements" />
+              {user.achievements.map((item: any) => (
+                <div key={item.id} className="border-b p-4 last:border-b-0" style={{ borderColor: "var(--line)" }}>
+                  <div className="flex items-start gap-3">
+                    <div className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-md border" style={{ borderColor: "var(--line)", background: "var(--surface-2)" }}>
+                      <Award size={14} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <div className="text-sm font-semibold">{item.title}</div>
+                        <Badge>{item.type || "ACHIEVEMENT"}</Badge>
+                      </div>
+                      <div className="mt-1 text-xs subtle-text">
+                        {[item.issuer, new Date(item.occurredAt).toLocaleDateString(undefined, { month: "short", year: "numeric" })].filter(Boolean).join(" · ")}
+                      </div>
+                      {item.credentialId && <div className="mt-1 text-[10px] subtle-text">Credential {item.credentialId}</div>}
+                      {item.description && <p className="mt-2 text-xs leading-5 subtle-text">{item.description}</p>}
+                      {item.url && <a href={item.url} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-xs link-blue">View credential <ExternalLink size={11} /></a>}
+                    </div>
+                  </div>
                 </div>
               ))}
             </section>
@@ -403,6 +507,29 @@ export default function Profile() {
               </div>
             )}
           </section>
+
+          {user.openToWork && user.opportunityPreferences && (
+            <section className="section-card p-4">
+              <div className="flex items-center gap-2 text-xs font-semibold"><BriefcaseBusiness size={14} /> Open to opportunities</div>
+              <div className="mt-3 space-y-3 text-xs">
+                {Array.isArray(user.opportunityPreferences.desiredRoles) && user.opportunityPreferences.desiredRoles.length > 0 && (
+                  <div>
+                    <div className="text-[10px] font-semibold uppercase tracking-[.06em] subtle-text">Roles</div>
+                    <div className="mt-1 flex flex-wrap gap-1">{user.opportunityPreferences.desiredRoles.map((value: string) => <Badge key={value}>{value}</Badge>)}</div>
+                  </div>
+                )}
+                {Array.isArray(user.opportunityPreferences.locations) && user.opportunityPreferences.locations.length > 0 && (
+                  <div><span className="subtle-text">Locations:</span> {user.opportunityPreferences.locations.join(", ")}</div>
+                )}
+                {Array.isArray(user.opportunityPreferences.workplaceTypes) && user.opportunityPreferences.workplaceTypes.length > 0 && (
+                  <div><span className="subtle-text">Workplace:</span> {user.opportunityPreferences.workplaceTypes.map((value: string) => value.replaceAll("_", " ")).join(", ")}</div>
+                )}
+                {user.opportunityPreferences.noticePeriod && (
+                  <div><span className="subtle-text">Availability:</span> {user.opportunityPreferences.noticePeriod}</div>
+                )}
+              </div>
+            </section>
+          )}
 
           <section className="section-card p-4">
             <div className="text-xs font-semibold">Skills</div>

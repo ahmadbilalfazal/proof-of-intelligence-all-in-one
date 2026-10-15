@@ -87,6 +87,101 @@ export const onboardingSchema = z.object({
   }
 });
 
+export const opportunityPreferencesSchema = z.object({
+  openToWork: z.boolean(),
+  desiredRoles: z.array(z.string().trim().min(1).max(120)).max(12).default([]),
+  locations: z.array(z.string().trim().min(1).max(120)).max(12).default([]),
+  workplaceTypes: z.array(z.enum(WORKPLACE_TYPES)).max(3).default([]),
+  employmentTypes: z.array(z.enum(EMPLOYMENT_TYPES)).max(5).default([]),
+  noticePeriod: z.string().trim().max(80).nullable().optional(),
+  salaryMin: z.number().int().nonnegative().nullable().optional(),
+  salaryCurrency: z.string().trim().length(3).transform((value) => value.toUpperCase()).nullable().optional()
+});
+
+export const experienceSchema = z.object({
+  company: z.string().trim().min(2).max(160),
+  title: z.string().trim().min(2).max(140),
+  description: z.string().trim().max(4000).nullable().optional(),
+  employmentType: z.string().trim().max(80).nullable().optional(),
+  location: z.string().trim().max(140).nullable().optional(),
+  startDate: z.string().datetime(),
+  endDate: z.string().datetime().nullable().optional(),
+  current: z.boolean().default(false)
+}).superRefine((value, context) => {
+  if (value.current && value.endDate) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["endDate"],
+      message: "A current position cannot have an end date"
+    });
+  }
+  if (value.endDate && new Date(value.endDate) < new Date(value.startDate)) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["endDate"],
+      message: "End date must be after start date"
+    });
+  }
+});
+
+export const educationSchema = z.object({
+  institution: z.string().trim().min(2).max(180),
+  degree: z.string().trim().min(2).max(160),
+  field: z.string().trim().max(160).nullable().optional(),
+  grade: z.string().trim().max(80).nullable().optional(),
+  activities: z.string().trim().max(2000).nullable().optional(),
+  description: z.string().trim().max(3000).nullable().optional(),
+  startDate: z.string().datetime(),
+  endDate: z.string().datetime().nullable().optional()
+}).superRefine((value, context) => {
+  if (value.endDate && new Date(value.endDate) < new Date(value.startDate)) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["endDate"],
+      message: "End date must be after start date"
+    });
+  }
+});
+
+export const projectSchema = z.object({
+  name: z.string().trim().min(2).max(160),
+  subtitle: z.string().trim().max(200).nullable().optional(),
+  description: z.string().trim().min(10).max(5000),
+  url: z.string().url().nullable().optional(),
+  repoUrl: z.string().url().nullable().optional(),
+  imageUrl: z.string().url().nullable().optional(),
+  startDate: z.string().datetime().nullable().optional(),
+  endDate: z.string().datetime().nullable().optional()
+}).superRefine((value, context) => {
+  if (value.startDate && value.endDate && new Date(value.endDate) < new Date(value.startDate)) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["endDate"],
+      message: "End date must be after start date"
+    });
+  }
+});
+
+export const achievementSchema = z.object({
+  title: z.string().trim().min(2).max(180),
+  description: z.string().trim().max(3000).nullable().optional(),
+  type: z.enum(["ACHIEVEMENT", "CERTIFICATION", "AWARD", "PUBLICATION"]).default("ACHIEVEMENT"),
+  issuer: z.string().trim().max(180).nullable().optional(),
+  credentialId: z.string().trim().max(180).nullable().optional(),
+  url: z.string().url().nullable().optional(),
+  occurredAt: z.string().datetime(),
+  expiresAt: z.string().datetime().nullable().optional()
+});
+
+export const featuredItemSchema = z.object({
+  type: z.enum(["PROJECT", "ACHIEVEMENT", "PROOF", "LINK"]),
+  title: z.string().trim().min(2).max(180),
+  description: z.string().trim().max(1200).nullable().optional(),
+  url: z.string().url().nullable().optional(),
+  referenceId: z.string().trim().max(100).nullable().optional(),
+  sortOrder: z.number().int().min(0).max(20).default(0)
+});
+
 export const companyProfileSchema = z.object({
   name: z.string().trim().min(2).max(120),
   tagline: z.string().trim().max(160).nullable().optional(),
