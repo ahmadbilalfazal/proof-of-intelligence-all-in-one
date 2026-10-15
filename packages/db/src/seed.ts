@@ -143,7 +143,7 @@ export async function seedDatabase(): Promise<void> {
       currentCompany: person.currentCompany,
       isStudent: person.isStudent,
       openToWork: person.openToWork,
-      opportunityPreferences,
+      opportunityPreferences: opportunityPreferences ?? undefined,
       onboardingIntent: person.openToWork
         ? ["BUILD_PROFILE", "NETWORK", "OPEN_TO_WORK"]
         : ["BUILD_PROFILE", "NETWORK"],
@@ -577,7 +577,7 @@ export async function seedDatabase(): Promise<void> {
     ["demo-elena","post-daniel"],
     ["demo-tunde","post-sara"],
     ["demo-mei","post-hana"],
-  ]) await prisma.bookmark.upsert({
+  ] as const) await prisma.bookmark.upsert({
     where:{userId_postId:{userId,postId}},
     update:{},
     create:{userId,postId,createdAt:ago(1)},
@@ -821,7 +821,7 @@ export async function seedDatabase(): Promise<void> {
     ["demo-samuel","job-voltworks-quality"],
     ["demo-tunde","job-lexora-associate"],
     ["demo-hamza","job-urbanarc-grad"],
-  ]) await prisma.savedJob.upsert({
+  ] as const) await prisma.savedJob.upsert({
     where:{userId_jobId:{userId,jobId}},
     update:{},
     create:{userId,jobId,createdAt:ago(2)},
