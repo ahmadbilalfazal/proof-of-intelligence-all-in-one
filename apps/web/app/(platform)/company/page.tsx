@@ -8,6 +8,7 @@ import {
   Check,
   ChevronRight,
   ExternalLink,
+  Mail,
   Plus,
   Search,
   ShieldCheck,
@@ -97,8 +98,8 @@ export default function CompanyWorkspace() {
         email: value.email,
         role: value.role,
       }),
-    onSuccess: async () => {
-      setNotice("Company member updated.");
+    onSuccess: async (result: any) => {
+      setNotice(result?.updated ? "Company member role updated." : "Company invitation sent.");
       setMemberForm({ companyId: "", email: "", role: "MEMBER" });
       await qc.invalidateQueries({ queryKey: ["company-workspace"] });
     },
@@ -477,6 +478,31 @@ export default function CompanyWorkspace() {
                 <Link href={`/companies/${company.slug}`} className="btn-secondary !min-h-8 !text-xs">Public profile <ExternalLink size={12} /></Link>
               </div>
 
+              {company.canManage && company.invitations?.length > 0 && (
+                <div className="border-b p-4" style={{ borderColor: "var(--line)" }}>
+                  <div className="flex items-center gap-2 text-xs font-semibold"><Mail size={13} /> Pending invitations</div>
+                  <div className="mt-3 space-y-2">
+                    {company.invitations.map((invitation: any) => (
+                      <div
+                        key={invitation.id}
+                        className="flex flex-col gap-2 rounded-md border p-3 sm:flex-row sm:items-center sm:justify-between"
+                        style={{ borderColor: "var(--line)" }}
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate text-xs font-semibold">{invitation.email}</div>
+                          <div className="mt-1 text-[10px] subtle-text">
+                            {(invitation.role || "MEMBER").replaceAll("_", " ")} · invited by {invitation.inviter?.name || "company admin"}
+                          </div>
+                        </div>
+                        <div className="text-[10px] subtle-text">
+                          Expires {new Date(invitation.expiresAt).toLocaleDateString()}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {company.canManage && company.joinRequests?.length > 0 && (
                 <div className="border-b p-4" style={{ borderColor: "var(--line)" }}>
                   <div className="text-xs font-semibold">Pending join requests</div>
@@ -537,7 +563,8 @@ export default function CompanyWorkspace() {
                 <aside className="border-l p-4" style={{ borderColor: "var(--line)" }}>
                   {company.canManage ? (
                     <>
-                      <div className="flex items-center gap-2 text-xs font-semibold"><UserPlus size={14} /> Add or update member</div>
+                      <div className="flex items-center gap-2 text-xs font-semibold"><UserPlus size={14} /> Invite member</div>
+                      <p className="mt-1 text-[10px] leading-4 subtle-text">They can accept by email even if they do not have a Proof account yet.</p>
                       <form
                         onSubmit={(event) => submitMember(event, company.id)}
                         className="mt-3 space-y-3"
@@ -546,7 +573,8 @@ export default function CompanyWorkspace() {
                         <select className="input !min-h-9 text-xs" value={memberForm.companyId === company.id ? memberForm.role : "MEMBER"} onChange={(e) => setMemberForm({ companyId: company.id, email: memberForm.companyId === company.id ? memberForm.email : "", role: e.target.value })}>
                           {["MEMBER", "HIRING_MANAGER", "RECRUITER", "ADMIN"].map((role) => <option key={role}>{role}</option>)}
                         </select>
-                        <button disabled={addMember.isPending || !memberForm.email} className="btn-primary w-full !min-h-9 text-xs">Add member</button>
+                        <button disabled={addMember.isPending || !memberForm.email} className="btn-primary w-full !min-h-9 text-xs">{addMember.isPending ? "Sending…" : "Send invitation"}</button>
+                        {addMember.error && <div className="form-error">{addMember.error.message}</div>}
                       </form>
                     </>
                   ) : (

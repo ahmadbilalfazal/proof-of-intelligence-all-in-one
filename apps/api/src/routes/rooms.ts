@@ -1,8 +1,9 @@
 import { Router } from "express";
 import { ParticipantRole, prisma, RoomStatus, RoomType } from "@poi/db";
 import { createRoomSchema, joinRoomSchema } from "@poi/shared";
-import { audit, enqueueAnalysis, randomToken, sha256 } from "../lib.js";
+import { audit, enqueueAnalysis, sha256 } from "../lib.js";
 import { requireAuth } from "../middleware.js";
+import { issueInvitation } from "../services/invitations.js";
 
 export const roomsRouter = Router();
 
@@ -128,6 +129,7 @@ roomsRouter.post(
         challengeId: input.challengeId,
         companyId: input.companyId,
         hostId: req.auth!.id,
+        startedAt: input.scheduledFor ? new Date(input.scheduledFor) : null,
         participants: {
           create: {
             userId: req.auth!.id,
@@ -140,37 +142,13 @@ roomsRouter.post(
     });
 
     for (const email of inviteEmails) {
-      const token = randomToken();
-      await prisma.roomInvitation.upsert({
-        where: { roomId_email: { roomId: room.id, email } },
-        update: {
-          tokenHash: sha256(token),
-          expiresAt: new Date(Date.now() + 7 * 86400000),
-          acceptedAt: null,
-        },
-        create: {
-          roomId: room.id,
-          email,
-          tokenHash: sha256(token),
-          expiresAt: new Date(Date.now() + 7 * 86400000),
-        },
+      await issueInvitation({
+        kind: "ROOM",
+        email,
+        inviterId: req.auth!.id,
+        companyId: input.companyId,
+        roomId: room.id,
       });
-
-      const target = await prisma.user.findUnique({
-        where: { email },
-        select: { id: true },
-      });
-      if (target) {
-        await prisma.notification.create({
-          data: {
-            userId: target.id,
-            type: "ROOM_INVITATION",
-            title: `Invitation to ${room.title}`,
-            body: `${req.auth!.name} invited you to a private Proof Session`,
-            link: `/rooms/${room.id}`,
-          },
-        });
-      }
     }
 
     await audit(
@@ -432,43 +410,20 @@ roomsRouter.post("/:id/invitations", requireAuth, async (req, res) => {
     });
   }
 
-  const token = randomToken();
-  const invitation = await prisma.roomInvitation.upsert({
-    where: { roomId_email: { roomId: room.id, email } },
-    update: {
-      tokenHash: sha256(token),
-      expiresAt: new Date(Date.now() + 7 * 86400000),
-      acceptedAt: null,
-    },
-    create: {
-      roomId: room.id,
-      email,
-      tokenHash: sha256(token),
-      expiresAt: new Date(Date.now() + 7 * 86400000),
-    },
+  const issued = await issueInvitation({
+    kind: "ROOM",
+    email,
+    inviterId: req.auth!.id,
+    companyId: room.companyId ?? undefined,
+    roomId: room.id,
   });
-
-  const target = await prisma.user.findUnique({
-    where: { email },
-    select: { id: true },
-  });
-  if (target) {
-    await prisma.notification.create({
-      data: {
-        userId: target.id,
-        type: "ROOM_INVITATION",
-        title: `Invitation to ${room.title}`,
-        body: `${req.auth!.name} invited you to a private Proof Session`,
-        link: `/rooms/${room.id}`,
-      },
-    });
-  }
 
   res.status(201).json({
     data: {
-      id: invitation.id,
+      id: issued.invitation.id,
       email,
-      expiresAt: invitation.expiresAt,
+      expiresAt: issued.invitation.expiresAt,
+      deliveryStatus: issued.delivery.status,
     },
     requestId: req.requestId,
   });

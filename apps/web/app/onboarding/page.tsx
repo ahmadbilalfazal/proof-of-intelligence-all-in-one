@@ -86,7 +86,10 @@ export default function OnboardingPage() {
       return;
     }
     if (user?.onboarded) {
-      router.replace("/dashboard");
+      const params = new URLSearchParams(window.location.search);
+      const next = params.get("next") || sessionStorage.getItem("proof_invite_redirect");
+      if (next) sessionStorage.removeItem("proof_invite_redirect");
+      router.replace(next || "/dashboard");
       return;
     }
     if (user && !form.name) setForm((current) => ({ ...current, name: user.name }));
@@ -150,7 +153,14 @@ export default function OnboardingPage() {
         intents: form.intents,
       });
       await refresh();
-      router.replace(result.shouldSetUpCompany ? "/companies?setup=1" : "/dashboard");
+      const params = new URLSearchParams(window.location.search);
+      const next = params.get("next") || sessionStorage.getItem("proof_invite_redirect");
+      if (next) {
+        sessionStorage.removeItem("proof_invite_redirect");
+        router.replace(next);
+      } else {
+        router.replace(result.shouldSetUpCompany ? "/companies?setup=1" : "/dashboard");
+      }
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Profile setup could not be completed");
     } finally {

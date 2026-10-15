@@ -7,6 +7,7 @@ import { Github, Loader2 } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useAuth } from "@/components/auth-provider";
+import { api } from "@/lib/api";
 
 export function LoginForm() {
   const { login, user } = useAuth();
@@ -17,10 +18,21 @@ export function LoginForm() {
   const [totpCode, setTotp] = useState("");
   const [error, setError] = useState(params.get("error") ? "OAuth sign-in could not be completed." : "");
   const [busy, setBusy] = useState(false);
+  const inviteToken = params.get("invite") ?? "";
 
   useEffect(() => {
-    if (user) router.replace(user.onboarded ? "/dashboard" : "/onboarding");
-  }, [user, router]);
+    if (inviteToken && !email) {
+      api.get<any>(`/api/invitations/${encodeURIComponent(inviteToken)}`)
+        .then((value) => setEmail(value.email || ""))
+        .catch(() => undefined);
+    }
+  }, [inviteToken, email]);
+
+  useEffect(() => {
+    if (user && !inviteToken) {
+      router.replace(user.onboarded ? "/dashboard" : "/onboarding");
+    }
+  }, [user, inviteToken, router]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -28,7 +40,17 @@ export function LoginForm() {
     setError("");
     try {
       const account = await login(email, password, totpCode || undefined);
-      router.push(account.onboarded ? "/dashboard" : "/onboarding");
+      if (inviteToken) {
+        const claimed = await api.post<any>(`/api/invitations/${encodeURIComponent(inviteToken)}/claim`);
+        if (account.onboarded) {
+          router.push(claimed.redirectTo);
+        } else {
+          sessionStorage.setItem("proof_invite_redirect", claimed.redirectTo);
+          router.push(`/onboarding?next=${encodeURIComponent(claimed.redirectTo)}`);
+        }
+      } else {
+        router.push(account.onboarded ? "/dashboard" : "/onboarding");
+      }
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Sign in failed");
     } finally {
@@ -49,16 +71,23 @@ export function LoginForm() {
           <p>Continue to your professional profile, rooms, network, and messages.</p>
         </div>
 
-        <div className="oauth-grid">
-          <a href="/api/auth/oauth/google" className="oauth-button">
-            <span className="font-bold">G</span> Continue with Google
-          </a>
-          <a href="/api/auth/oauth/github" className="oauth-button">
-            <Github size={17} /> Continue with GitHub
-          </a>
-        </div>
-
-        <div className="auth-divider"><span>or use email</span></div>
+        {!inviteToken ? (
+          <>
+            <div className="oauth-grid">
+              <a href="/api/auth/oauth/google" className="oauth-button">
+                <span className="font-bold">G</span> Continue with Google
+              </a>
+              <a href="/api/auth/oauth/github" className="oauth-button">
+                <Github size={17} /> Continue with GitHub
+              </a>
+            </div>
+            <div className="auth-divider"><span>or use email</span></div>
+          </>
+        ) : (
+          <div className="mb-5 rounded-md border p-3 text-xs leading-5 subtle-text" style={{ borderColor: "var(--line)", background: "var(--surface-2)" }}>
+            Sign in with the invited email address to accept this invitation.
+          </div>
+        )}
 
         <form onSubmit={submit} className="auth-form">
           <div>
@@ -108,7 +137,7 @@ export function LoginForm() {
         </form>
 
         <p className="auth-switch">
-          New to Proof? <Link href="/register">Create a profile</Link>
+          New to Proof? <Link href={inviteToken ? `/register?invite=${encodeURIComponent(inviteToken)}` : "/register"}>Create a profile</Link>
         </p>
       </section>
 

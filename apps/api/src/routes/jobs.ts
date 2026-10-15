@@ -11,11 +11,13 @@ import {
   applyToJobSchema,
   applicationSessionSchema,
   createJobSchema,
+  jobInvitationSchema,
   updateApplicationSchema,
   updateJobSchema,
 } from "@poi/shared";
-import { randomToken, sha256 } from "../lib.js";
 import { requireAuth } from "../middleware.js";
+import { emailTemplate, sendEmail } from "../services/email.js";
+import { issueInvitation } from "../services/invitations.js";
 
 export const jobsRouter = Router();
 jobsRouter.use(requireAuth);
@@ -448,12 +450,64 @@ jobsRouter.post("/applications/:applicationId/withdraw", async (req, res) => {
   res.json({ data: updated, requestId: req.requestId });
 });
 
+jobsRouter.post("/:id/invitations", async (req, res) => {
+  const jobId = String(req.params.id);
+  const input = jobInvitationSchema.parse(req.body);
+  const job = await prisma.job.findUnique({
+    where: { id: jobId },
+    include: { company: { select: { id: true, name: true } } },
+  });
+
+  if (
+    !job ||
+    !(await canHireForCompany(req.auth!.id, req.auth!.role, job.companyId))
+  ) {
+    return res.status(404).json({
+      error: { code: "JOB_NOT_FOUND", message: "Job not found" },
+      requestId: req.requestId,
+    });
+  }
+  if (job.status !== JobStatus.OPEN) {
+    return res.status(409).json({
+      error: { code: "JOB_NOT_OPEN", message: "Publish the job before inviting candidates" },
+      requestId: req.requestId,
+    });
+  }
+
+  const issued = await issueInvitation({
+    kind: "JOB",
+    email: input.email,
+    inviterId: req.auth!.id,
+    companyId: job.companyId,
+    jobId: job.id,
+    message: input.message ?? undefined,
+  });
+
+  res.status(201).json({
+    data: {
+      invitationId: issued.invitation.id,
+      email: issued.invitation.email,
+      expiresAt: issued.invitation.expiresAt,
+      deliveryStatus: issued.delivery.status,
+    },
+    requestId: req.requestId,
+  });
+});
+
 jobsRouter.patch("/applications/:applicationId", async (req, res) => {
   const input = updateApplicationSchema.parse(req.body);
   const application = await prisma.jobApplication.findUnique({
     where: { id: String(req.params.applicationId) },
     include: {
-      job: { select: { id: true, title: true, companyId: true } },
+      job: {
+        select: {
+          id: true,
+          title: true,
+          companyId: true,
+          company: { select: { name: true } },
+        },
+      },
+      user: { select: { email: true } },
     },
   });
 
@@ -483,6 +537,26 @@ jobsRouter.patch("/applications/:applicationId", async (req, res) => {
       title: `Application update · ${application.job.title}`,
       body: `Your application is now ${input.status.replaceAll("_", " ").toLowerCase()}`,
       link: "/jobs?tab=applications",
+    },
+  });
+
+  const statusLabel = input.status.replaceAll("_", " ").toLowerCase();
+  const applicationUrl = `${process.env.APP_URL ?? "http://localhost:3000"}/jobs?tab=applications`;
+  await sendEmail({
+    to: application.user.email,
+    subject: `Application update · ${application.job.title}`,
+    text: `Your application for ${application.job.title} at ${application.job.company.name} is now ${statusLabel}.\n\nTrack your application: ${applicationUrl}`,
+    html: emailTemplate({
+      title: `Application update · ${application.job.title}`,
+      body: `Your application at ${application.job.company.name} is now ${statusLabel}.`,
+      ctaLabel: "Track application",
+      ctaUrl: applicationUrl,
+    }),
+    metadata: {
+      type: "JOB_APPLICATION_STATUS",
+      applicationId: application.id,
+      jobId: application.job.id,
+      status: input.status,
     },
   });
 
@@ -517,7 +591,6 @@ jobsRouter.post("/applications/:applicationId/session", async (req, res) => {
     });
   }
 
-  const token = randomToken();
   const room = await prisma.$transaction(async (tx) => {
     const created = await tx.room.create({
       data: {
@@ -527,6 +600,7 @@ jobsRouter.post("/applications/:applicationId/session", async (req, res) => {
           `Private Proof Session for the ${application.job.title} opportunity at ${application.job.company.name}.`,
         type: RoomType.COMPANY_ASSESSMENT,
         status: RoomStatus.SCHEDULED,
+        startedAt: input.scheduledFor ? new Date(input.scheduledFor) : null,
         hostId: req.auth!.id,
         companyId: application.job.companyId,
         industry: input.industry,
@@ -539,13 +613,6 @@ jobsRouter.post("/applications/:applicationId/session", async (req, res) => {
             userId: req.auth!.id,
             role: ParticipantRole.HOST,
             recordingConsent: false,
-          },
-        },
-        invitations: {
-          create: {
-            email: application.user.email,
-            tokenHash: sha256(token),
-            expiresAt: new Date(Date.now() + 7 * 86400000),
           },
         },
       },
@@ -571,6 +638,19 @@ jobsRouter.post("/applications/:applicationId/session", async (req, res) => {
     });
 
     return created;
+  });
+
+  const scheduleText = room.startedAt
+    ? ` The session is scheduled for ${room.startedAt.toISOString()}.`
+    : "";
+  await issueInvitation({
+    kind: "ROOM",
+    email: application.user.email,
+    inviterId: req.auth!.id,
+    companyId: application.job.companyId,
+    roomId: room.id,
+    message: `${application.job.company.name} invited you to the next stage for ${application.job.title}.${scheduleText}`,
+    notifyExisting: false,
   });
 
   res.status(201).json({ data: room, requestId: req.requestId });

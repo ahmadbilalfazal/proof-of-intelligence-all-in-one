@@ -90,6 +90,7 @@ jobs:
             http://127.0.0.1:3000/api/auth/login)
           test "$login_status" = "200"
           grep -q '"accessToken"' /tmp/proof-login.json
+          admin_token=$(node -e 'const x=require("/tmp/proof-login.json"); process.stdout.write(x.data.accessToken)')
 
           owner_status=$(curl --silent --show-error --max-time 15 \
             --output /tmp/proof-owner-register.json \
@@ -118,6 +119,60 @@ jobs:
             http://127.0.0.1:3000/api/company/companies)
           test "$company_status" = "201"
           company_id=$(node -e 'const x=require("/tmp/proof-company.json"); process.stdout.write(x.data.id)')
+
+          external_invite_status=$(curl --silent --show-error --max-time 15 \
+            --output /tmp/proof-external-invite.json \
+            --write-out "%{http_code}" \
+            --header "Content-Type: application/json" \
+            --header "Authorization: Bearer $owner_token" \
+            --data '{"email":"external-ci@proof.local","role":"RECRUITER","message":"Join the CI Labs hiring team."}' \
+            "http://127.0.0.1:3000/api/company/companies/$company_id/members")
+          test "$external_invite_status" = "201"
+          grep -q '"CAPTURED"' /tmp/proof-external-invite.json
+
+          outbox_status=$(curl --silent --show-error --max-time 15 \
+            --output /tmp/proof-outbox.json \
+            --write-out "%{http_code}" \
+            --header "Authorization: Bearer $admin_token" \
+            http://127.0.0.1:3000/api/email/outbox)
+          test "$outbox_status" = "200"
+          external_invite_url=$(node -e 'const x=require("/tmp/proof-outbox.json"); const e=x.data.find(v=>v.to==="external-ci@proof.local"); if(!e) process.exit(2); const m=e.text.match(/https?:\/\/\S+\/invite\/\S+/); if(!m) process.exit(3); process.stdout.write(m[0].replace(/[),.;]+$/,""))')
+          external_invite_token="${external_invite_url##*/}"
+
+          invite_preview_status=$(curl --silent --show-error --max-time 15 \
+            --output /tmp/proof-invite-preview.json \
+            --write-out "%{http_code}" \
+            "http://127.0.0.1:3000/api/invitations/$external_invite_token")
+          test "$invite_preview_status" = "200"
+          grep -q '"COMPANY_MEMBER"' /tmp/proof-invite-preview.json
+          grep -q '"external-ci@proof.local"' /tmp/proof-invite-preview.json
+
+          external_register_status=$(curl --silent --show-error --max-time 15 \
+            --output /tmp/proof-external-register.json \
+            --write-out "%{http_code}" \
+            --header "Content-Type: application/json" \
+            --data '{"name":"External CI Recruiter","email":"external-ci@proof.local","password":"ProofSmoke123!"}' \
+            http://127.0.0.1:3000/api/auth/register)
+          test "$external_register_status" = "201"
+          external_token=$(node -e 'const x=require("/tmp/proof-external-register.json"); process.stdout.write(x.data.accessToken)')
+
+          external_claim_status=$(curl --silent --show-error --max-time 15 \
+            --output /tmp/proof-external-claim.json \
+            --write-out "%{http_code}" \
+            --header "Authorization: Bearer $external_token" \
+            --request POST \
+            "http://127.0.0.1:3000/api/invitations/$external_invite_token/claim")
+          test "$external_claim_status" = "200"
+          grep -q '"/company"' /tmp/proof-external-claim.json
+
+          external_workspace_status=$(curl --silent --show-error --max-time 15 \
+            --output /tmp/proof-external-workspace.json \
+            --write-out "%{http_code}" \
+            --header "Authorization: Bearer $external_token" \
+            http://127.0.0.1:3000/api/company/workspace)
+          test "$external_workspace_status" = "200"
+          grep -q '"CI Labs"' /tmp/proof-external-workspace.json
+          grep -q '"RECRUITER"' /tmp/proof-external-workspace.json
 
           member_status=$(curl --silent --show-error --max-time 15 \
             --output /tmp/proof-member-register.json \
@@ -238,6 +293,24 @@ jobs:
           test "$job_status" = "201"
           job_id=$(node -e 'const x=require("/tmp/proof-job.json"); process.stdout.write(x.data.id)')
 
+          job_invite_status=$(curl --silent --show-error --max-time 15 \
+            --output /tmp/proof-job-invite.json \
+            --write-out "%{http_code}" \
+            --header "Content-Type: application/json" \
+            --header "Authorization: Bearer $owner_token" \
+            --data '{"email":"candidate-ci@proof.local","message":"Your background looks relevant to this role."}' \
+            "http://127.0.0.1:3000/api/jobs/$job_id/invitations")
+          test "$job_invite_status" = "201"
+          grep -q '"CAPTURED"' /tmp/proof-job-invite.json
+
+          job_outbox_status=$(curl --silent --show-error --max-time 15 \
+            --output /tmp/proof-job-outbox.json \
+            --write-out "%{http_code}" \
+            --header "Authorization: Bearer $admin_token" \
+            http://127.0.0.1:3000/api/email/outbox)
+          test "$job_outbox_status" = "200"
+          node -e 'const x=require("/tmp/proof-job-outbox.json"); const e=x.data.find(v=>v.to==="candidate-ci@proof.local"); if(!e || !e.subject.includes("CI Operations Lead") || !e.text.includes("/invite/")) process.exit(2)'
+
           apply_status=$(curl --silent --show-error --max-time 15 \
             --output /tmp/proof-application.json \
             --write-out "%{http_code}" \
@@ -260,7 +333,7 @@ jobs:
             --write-out "%{http_code}" \
             --header "Content-Type: application/json" \
             --header "Authorization: Bearer $owner_token" \
-            --data '{"industry":"Operations","workspacePreset":"GENERAL","enabledTools":["VIDEO","CHAT","NOTES"],"description":"Private hiring session for the CI job application."}' \
+            --data '{"industry":"Operations","workspacePreset":"GENERAL","enabledTools":["VIDEO","CHAT","NOTES"],"description":"Private hiring session for the CI job application.","scheduledFor":"2027-01-15T15:30:00.000Z"}' \
             "http://127.0.0.1:3000/api/jobs/applications/$application_id/session")
           test "$session_status" = "201"
 
@@ -271,6 +344,14 @@ jobs:
             http://127.0.0.1:3000/api/jobs/mine/applications)
           test "$applications_status" = "200"
           grep -q '"PROOF_SESSION"' /tmp/proof-member-applications.json
+
+          final_outbox_status=$(curl --silent --show-error --max-time 15 \
+            --output /tmp/proof-final-outbox.json \
+            --write-out "%{http_code}" \
+            --header "Authorization: Bearer $admin_token" \
+            http://127.0.0.1:3000/api/email/outbox)
+          test "$final_outbox_status" = "200"
+          node -e 'const x=require("/tmp/proof-final-outbox.json"); const e=x.data.find(v=>v.to==="ci-member@proof.local" && v.subject.includes("Proof Session")); if(!e || !e.text.includes("/invite/")) process.exit(2)'
       - name: Stop Proof stack
         if: always()
         run: docker compose down -v --remove-orphans

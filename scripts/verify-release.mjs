@@ -39,7 +39,7 @@ const sql = await readFile("packages/db/init.sql", "utf8");
 const tableCount = (sql.match(/CREATE TABLE /g) ?? []).length;
 const enumCount = (sql.match(/CREATE TYPE /g) ?? []).length;
 const foreignKeyCount = (sql.match(/FOREIGN KEY /g) ?? []).length;
-if (tableCount !== 41 || enumCount !== 10 || foreignKeyCount !== 53) {
+if (tableCount !== 43 || enumCount !== 10 || foreignKeyCount !== 58) {
   throw new Error(`Unexpected schema structure: ${tableCount} tables, ${enumCount} enums, ${foreignKeyCount} foreign keys`);
 }
 

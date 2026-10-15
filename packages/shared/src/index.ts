@@ -206,6 +206,7 @@ export const createRoomSchema = z.object({
   allowSpectators: z.boolean().default(false),
   challengeId: z.string().trim().min(1).max(80).optional(),
   companyId: z.string().trim().min(1).max(80).optional(),
+  scheduledFor: z.string().datetime().nullable().optional(),
   invitedEmails: z.array(z.string().email().transform((value) => value.toLowerCase())).min(1).max(50)
 }).superRefine((value, context) => {
   if (!value.enabledTools.some((tool) => ["NOTES", "WHITEBOARD", "CODE"].includes(tool))) {
@@ -270,12 +271,24 @@ export const updateApplicationSchema = z.object({
   companyNotes: z.string().trim().max(4000).nullable().optional()
 });
 
+export const companyMemberInvitationSchema = z.object({
+  email: z.string().email().transform((value) => value.toLowerCase()),
+  role: z.enum(COMPANY_MEMBER_ROLES).default("MEMBER"),
+  message: z.string().trim().max(1000).nullable().optional()
+});
+
+export const jobInvitationSchema = z.object({
+  email: z.string().email().transform((value) => value.toLowerCase()),
+  message: z.string().trim().max(1000).nullable().optional()
+});
+
 export const applicationSessionSchema = z.object({
   title: z.string().trim().min(3).max(120).optional(),
   description: z.string().trim().max(2000).optional().default(""),
   industry: z.string().trim().min(2).max(80).default("General"),
   workspacePreset: z.enum(WORKSPACE_PRESETS).default("GENERAL"),
-  enabledTools: z.array(z.enum(ROOM_TOOLS)).min(1).max(5)
+  enabledTools: z.array(z.enum(ROOM_TOOLS)).min(1).max(5),
+  scheduledFor: z.string().datetime().nullable().optional()
 }).superRefine((value, context) => {
   if (!value.enabledTools.some((tool) => ["NOTES", "WHITEBOARD", "CODE"].includes(tool))) {
     context.addIssue({

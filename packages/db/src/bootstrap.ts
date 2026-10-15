@@ -228,6 +228,83 @@ try {
       CREATE INDEX IF NOT EXISTS "JobApplication_jobId_status_updatedAt_idx" ON "JobApplication" ("jobId", "status", "updatedAt");
       CREATE INDEX IF NOT EXISTS "JobApplication_userId_status_appliedAt_idx" ON "JobApplication" ("userId", "status", "appliedAt");
       CREATE INDEX IF NOT EXISTS "SavedJob_userId_createdAt_idx" ON "SavedJob" ("userId", "createdAt");
+
+      CREATE TABLE IF NOT EXISTS "Invitation" (
+        "id" TEXT NOT NULL,
+        "kind" TEXT NOT NULL,
+        "email" TEXT NOT NULL,
+        "tokenHash" TEXT NOT NULL,
+        "inviterId" TEXT NOT NULL,
+        "acceptedById" TEXT,
+        "companyId" TEXT,
+        "roomId" TEXT,
+        "jobId" TEXT,
+        "role" TEXT,
+        "message" TEXT,
+        "expiresAt" TIMESTAMP(3) NOT NULL,
+        "acceptedAt" TIMESTAMP(3),
+        "revokedAt" TIMESTAMP(3),
+        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT "Invitation_pkey" PRIMARY KEY ("id")
+      );
+
+      CREATE TABLE IF NOT EXISTS "EmailDelivery" (
+        "id" TEXT NOT NULL,
+        "to" TEXT NOT NULL,
+        "subject" TEXT NOT NULL,
+        "text" TEXT NOT NULL,
+        "html" TEXT,
+        "status" TEXT NOT NULL DEFAULT 'CAPTURED',
+        "provider" TEXT NOT NULL,
+        "externalId" TEXT,
+        "error" TEXT,
+        "metadata" JSONB,
+        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        "sentAt" TIMESTAMP(3),
+        CONSTRAINT "EmailDelivery_pkey" PRIMARY KEY ("id")
+      );
+
+      CREATE UNIQUE INDEX IF NOT EXISTS "Invitation_tokenHash_key" ON "Invitation" ("tokenHash");
+      CREATE INDEX IF NOT EXISTS "Invitation_email_expiresAt_idx" ON "Invitation" ("email", "expiresAt");
+      CREATE INDEX IF NOT EXISTS "Invitation_companyId_kind_createdAt_idx" ON "Invitation" ("companyId", "kind", "createdAt");
+      CREATE INDEX IF NOT EXISTS "Invitation_roomId_kind_createdAt_idx" ON "Invitation" ("roomId", "kind", "createdAt");
+      CREATE INDEX IF NOT EXISTS "Invitation_jobId_kind_createdAt_idx" ON "Invitation" ("jobId", "kind", "createdAt");
+      CREATE INDEX IF NOT EXISTS "EmailDelivery_createdAt_idx" ON "EmailDelivery" ("createdAt");
+      CREATE INDEX IF NOT EXISTS "EmailDelivery_to_createdAt_idx" ON "EmailDelivery" ("to", "createdAt");
+
+      DO $$
+      BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'Invitation_inviterId_fkey') THEN
+          ALTER TABLE "Invitation"
+            ADD CONSTRAINT "Invitation_inviterId_fkey"
+            FOREIGN KEY ("inviterId") REFERENCES "User"("id")
+            ON DELETE CASCADE ON UPDATE CASCADE;
+        END IF;
+        IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'Invitation_acceptedById_fkey') THEN
+          ALTER TABLE "Invitation"
+            ADD CONSTRAINT "Invitation_acceptedById_fkey"
+            FOREIGN KEY ("acceptedById") REFERENCES "User"("id")
+            ON DELETE SET NULL ON UPDATE CASCADE;
+        END IF;
+        IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'Invitation_companyId_fkey') THEN
+          ALTER TABLE "Invitation"
+            ADD CONSTRAINT "Invitation_companyId_fkey"
+            FOREIGN KEY ("companyId") REFERENCES "Company"("id")
+            ON DELETE CASCADE ON UPDATE CASCADE;
+        END IF;
+        IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'Invitation_roomId_fkey') THEN
+          ALTER TABLE "Invitation"
+            ADD CONSTRAINT "Invitation_roomId_fkey"
+            FOREIGN KEY ("roomId") REFERENCES "Room"("id")
+            ON DELETE CASCADE ON UPDATE CASCADE;
+        END IF;
+        IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'Invitation_jobId_fkey') THEN
+          ALTER TABLE "Invitation"
+            ADD CONSTRAINT "Invitation_jobId_fkey"
+            FOREIGN KEY ("jobId") REFERENCES "Job"("id")
+            ON DELETE CASCADE ON UPDATE CASCADE;
+        END IF;
+      END $$;
     `);
   }
 } finally {

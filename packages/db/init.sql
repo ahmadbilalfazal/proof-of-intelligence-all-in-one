@@ -456,6 +456,41 @@ CREATE TABLE "SavedJob" (
   CONSTRAINT "SavedJob_pkey" PRIMARY KEY ("userId", "jobId")
 );
 
+CREATE TABLE "Invitation" (
+  "id" TEXT NOT NULL,
+  "kind" TEXT NOT NULL,
+  "email" TEXT NOT NULL,
+  "tokenHash" TEXT NOT NULL,
+  "inviterId" TEXT NOT NULL,
+  "acceptedById" TEXT,
+  "companyId" TEXT,
+  "roomId" TEXT,
+  "jobId" TEXT,
+  "role" TEXT,
+  "message" TEXT,
+  "expiresAt" TIMESTAMP(3) NOT NULL,
+  "acceptedAt" TIMESTAMP(3),
+  "revokedAt" TIMESTAMP(3),
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "Invitation_pkey" PRIMARY KEY ("id")
+);
+
+CREATE TABLE "EmailDelivery" (
+  "id" TEXT NOT NULL,
+  "to" TEXT NOT NULL,
+  "subject" TEXT NOT NULL,
+  "text" TEXT NOT NULL,
+  "html" TEXT,
+  "status" TEXT NOT NULL DEFAULT 'CAPTURED',
+  "provider" TEXT NOT NULL,
+  "externalId" TEXT,
+  "error" TEXT,
+  "metadata" JSONB,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "sentAt" TIMESTAMP(3),
+  CONSTRAINT "EmailDelivery_pkey" PRIMARY KEY ("id")
+);
+
 CREATE TABLE "Conversation" (
   "id" TEXT NOT NULL,
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -576,6 +611,20 @@ CREATE INDEX "JobApplication_userId_status_appliedAt_idx" ON "JobApplication"("u
 
 CREATE INDEX "SavedJob_userId_createdAt_idx" ON "SavedJob"("userId", "createdAt");
 
+CREATE UNIQUE INDEX "Invitation_tokenHash_key" ON "Invitation"("tokenHash");
+
+CREATE INDEX "Invitation_email_expiresAt_idx" ON "Invitation"("email", "expiresAt");
+
+CREATE INDEX "Invitation_companyId_kind_createdAt_idx" ON "Invitation"("companyId", "kind", "createdAt");
+
+CREATE INDEX "Invitation_roomId_kind_createdAt_idx" ON "Invitation"("roomId", "kind", "createdAt");
+
+CREATE INDEX "Invitation_jobId_kind_createdAt_idx" ON "Invitation"("jobId", "kind", "createdAt");
+
+CREATE INDEX "EmailDelivery_createdAt_idx" ON "EmailDelivery"("createdAt");
+
+CREATE INDEX "EmailDelivery_to_createdAt_idx" ON "EmailDelivery"("to", "createdAt");
+
 CREATE INDEX "Message_conversationId_createdAt_idx" ON "Message"("conversationId", "createdAt");
 
 CREATE INDEX "AuditLog_createdAt_action_idx" ON "AuditLog"("createdAt", "action");
@@ -677,6 +726,16 @@ ALTER TABLE "JobApplication" ADD CONSTRAINT "JobApplication_roomId_fkey" FOREIGN
 ALTER TABLE "SavedJob" ADD CONSTRAINT "SavedJob_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "SavedJob" ADD CONSTRAINT "SavedJob_jobId_fkey" FOREIGN KEY ("jobId") REFERENCES "Job"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "Invitation" ADD CONSTRAINT "Invitation_inviterId_fkey" FOREIGN KEY ("inviterId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "Invitation" ADD CONSTRAINT "Invitation_acceptedById_fkey" FOREIGN KEY ("acceptedById") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE "Invitation" ADD CONSTRAINT "Invitation_companyId_fkey" FOREIGN KEY ("companyId") REFERENCES "Company"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "Invitation" ADD CONSTRAINT "Invitation_roomId_fkey" FOREIGN KEY ("roomId") REFERENCES "Room"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "Invitation" ADD CONSTRAINT "Invitation_jobId_fkey" FOREIGN KEY ("jobId") REFERENCES "Job"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "ConversationMember" ADD CONSTRAINT "ConversationMember_conversationId_fkey" FOREIGN KEY ("conversationId") REFERENCES "Conversation"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 

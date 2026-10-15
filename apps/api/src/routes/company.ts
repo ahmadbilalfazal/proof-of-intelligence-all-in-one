@@ -1,7 +1,11 @@
 import { Router } from "express";
 import { prisma } from "@poi/db";
-import { companyProfileSchema, COMPANY_MEMBER_ROLES } from "@poi/shared";
+import {
+  companyMemberInvitationSchema,
+  companyProfileSchema,
+} from "@poi/shared";
 import { requireAuth } from "../middleware.js";
+import { issueInvitation } from "../services/invitations.js";
 
 export const companyRouter = Router();
 
@@ -341,6 +345,24 @@ companyRouter.get("/workspace", async (req, res) => {
         take: 10,
         select: { id: true, title: true, status: true, workspacePreset: true, createdAt: true },
       },
+      invitations: {
+        where: {
+          kind: "COMPANY_MEMBER",
+          acceptedAt: null,
+          revokedAt: null,
+          expiresAt: { gt: new Date() },
+        },
+        select: {
+          id: true,
+          email: true,
+          role: true,
+          message: true,
+          expiresAt: true,
+          createdAt: true,
+          inviter: { select: { id: true, name: true } },
+        },
+        orderBy: { createdAt: "desc" },
+      },
       joinRequests: {
         where: { status: "PENDING" },
         include: {
@@ -377,6 +399,7 @@ companyRouter.get("/workspace", async (req, res) => {
       return {
         ...company,
         joinRequests: canManage ? company.joinRequests : [],
+        invitations: canManage ? company.invitations : [],
         viewerRole:
           company.members.find((item) => item.userId === req.auth!.id)?.role ??
           (req.auth!.role === "ADMIN" ? "PLATFORM_ADMIN" : null),
@@ -440,43 +463,62 @@ companyRouter.post("/companies/:id/members", async (req, res) => {
     });
   }
 
-  const email = String(req.body.email ?? "").trim().toLowerCase();
-  const role = String(req.body.role ?? "MEMBER").toUpperCase();
-  if (!(COMPANY_MEMBER_ROLES as readonly string[]).includes(role)) {
+  const input = companyMemberInvitationSchema.parse(req.body);
+  if (input.role === "OWNER") {
     return res.status(400).json({
-      error: { code: "INVALID_COMPANY_ROLE", message: "Choose a valid company role" },
+      error: { code: "OWNER_TRANSFER_REQUIRED", message: "Ownership must be transferred separately" },
       requestId: req.requestId,
     });
   }
 
-  const user = await prisma.user.findUnique({
-    where: { email },
-    select: { id: true, name: true, email: true },
+  const company = await prisma.company.findUnique({
+    where: { id: companyId },
+    select: { id: true, name: true },
   });
-  if (!user) {
+  if (!company) {
     return res.status(404).json({
-      error: { code: "USER_NOT_FOUND", message: "That person needs a Proof account before they can be added" },
+      error: { code: "COMPANY_NOT_FOUND", message: "Company not found" },
       requestId: req.requestId,
     });
   }
 
-  const member = await prisma.companyMember.upsert({
-    where: { companyId_userId: { companyId, userId: user.id } },
-    update: { role },
-    create: { companyId, userId: user.id, role },
+  const existingUser = await prisma.user.findUnique({
+    where: { email: input.email },
+    select: { id: true },
+  });
+  const existingMember = existingUser
+    ? await prisma.companyMember.findUnique({
+        where: { companyId_userId: { companyId, userId: existingUser.id } },
+      })
+    : null;
+
+  if (existingMember) {
+    const member = await prisma.companyMember.update({
+      where: { companyId_userId: { companyId, userId: existingUser!.id } },
+      data: { role: input.role },
+    });
+    return res.json({ data: { member, updated: true }, requestId: req.requestId });
+  }
+
+  const issued = await issueInvitation({
+    kind: "COMPANY_MEMBER",
+    email: input.email,
+    inviterId: req.auth!.id,
+    companyId,
+    role: input.role,
+    message: input.message ?? undefined,
   });
 
-  await prisma.notification.create({
+  res.status(201).json({
     data: {
-      userId: user.id,
-      type: "COMPANY_MEMBERSHIP",
-      title: "Company workspace access",
-      body: "You were added to a company workspace on Proof",
-      link: "/company",
+      invitationId: issued.invitation.id,
+      email: issued.invitation.email,
+      role: issued.invitation.role,
+      expiresAt: issued.invitation.expiresAt,
+      deliveryStatus: issued.delivery.status,
     },
+    requestId: req.requestId,
   });
-
-  res.status(201).json({ data: member, requestId: req.requestId });
 });
 
 companyRouter.delete("/companies/:id/members/:userId", async (req, res) => {

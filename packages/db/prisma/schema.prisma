@@ -145,6 +145,8 @@ model User {
   badges                UserBadge[]
   sentMessages          Message[]              @relation("MessageSender")
   conversationMembers   ConversationMember[]
+  invitationsSent        Invitation[]           @relation("InvitationInviter")
+  invitationsAccepted    Invitation[]           @relation("InvitationAcceptedBy")
 }
 
 model AuthSession {
@@ -328,6 +330,7 @@ model Room {
   participants     RoomParticipant[]
   events           RoomEvent[]
   invitations      RoomInvitation[]
+  externalInvitations Invitation[]
   recordings       Recording[]
   reports          PerformanceReport[]
   assessment       Assessment?
@@ -515,6 +518,7 @@ model Company {
   assessments   Assessment[]
   rooms         Room[]
   jobs          Job[]
+  invitations   Invitation[]
 }
 
 model CompanyMember {
@@ -594,6 +598,7 @@ model Job {
   createdBy      User             @relation("JobCreator", fields: [createdById], references: [id], onDelete: Restrict)
   applications   JobApplication[]
   savedBy        SavedJob[]
+  invitations    Invitation[]
 
   @@index([status, publishedAt])
   @@index([companyId, status, createdAt])
@@ -628,6 +633,52 @@ model SavedJob {
 
   @@id([userId, jobId])
   @@index([userId, createdAt])
+}
+
+model Invitation {
+  id           String    @id @default(cuid())
+  kind         String
+  email        String
+  tokenHash    String    @unique
+  inviterId    String
+  acceptedById String?
+  companyId    String?
+  roomId       String?
+  jobId        String?
+  role         String?
+  message      String?
+  expiresAt    DateTime
+  acceptedAt   DateTime?
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  inviter      User      @relation("InvitationInviter", fields: [inviterId], references: [id], onDelete: Cascade)
+  acceptedBy   User?     @relation("InvitationAcceptedBy", fields: [acceptedById], references: [id], onDelete: SetNull)
+  company      Company?  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  room         Room?     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  job          Job?      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([email, expiresAt])
+  @@index([companyId, kind, createdAt])
+  @@index([roomId, kind, createdAt])
+  @@index([jobId, kind, createdAt])
+}
+
+model EmailDelivery {
+  id         String   @id @default(cuid())
+  to         String
+  subject    String
+  text       String
+  html       String?
+  status     String   @default("CAPTURED")
+  provider   String
+  externalId String?
+  error      String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+  sentAt     DateTime?
+
+  @@index([createdAt])
+  @@index([to, createdAt])
 }
 
 model Conversation {

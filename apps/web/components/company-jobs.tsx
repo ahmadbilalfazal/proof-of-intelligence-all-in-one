@@ -7,6 +7,7 @@ import {
   BriefcaseBusiness,
   CalendarPlus,
   Check,
+  Mail,
   ChevronRight,
   Plus,
   X,
@@ -40,6 +41,7 @@ export function CompanyJobs() {
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
   const [sessionApplication, setSessionApplication] = useState<any | null>(null);
   const [notice, setNotice] = useState("");
+  const [inviteForm, setInviteForm] = useState({ email: "", message: "" });
   const defaultPreset = presetByValue("GENERAL");
   const [form, setForm] = useState({
     companyId: "",
@@ -62,6 +64,7 @@ export function CompanyJobs() {
     industry: defaultPreset.industry,
     enabledTools: defaultPreset.tools as SessionTool[],
     description: "",
+    scheduledFor: "",
   });
 
   const { data: workspace = [] } = useQuery({
@@ -144,6 +147,18 @@ export function CompanyJobs() {
     },
   });
 
+  const inviteToJob = useMutation({
+    mutationFn: () =>
+      api.post(`/api/jobs/${selectedJob.id}/invitations`, {
+        email: inviteForm.email.trim(),
+        message: inviteForm.message.trim() || null,
+      }),
+    onSuccess: () => {
+      setNotice("Job invitation sent.");
+      setInviteForm({ email: "", message: "" });
+    },
+  });
+
   const createSession = useMutation({
     mutationFn: () =>
       api.post(`/api/jobs/applications/${sessionApplication.id}/session`, {
@@ -151,6 +166,9 @@ export function CompanyJobs() {
         workspacePreset: sessionForm.workspacePreset,
         enabledTools: sessionForm.enabledTools,
         description: sessionForm.description,
+        scheduledFor: sessionForm.scheduledFor
+          ? new Date(sessionForm.scheduledFor).toISOString()
+          : null,
       }),
     onSuccess: async (room: any) => {
       setSessionApplication(null);
@@ -357,6 +375,41 @@ export function CompanyJobs() {
                 </div>
               </div>
 
+              {selectedJob.status === "OPEN" && (
+                <div className="border-b p-4" style={{ borderColor: "var(--line)", background: "var(--surface-2)" }}>
+                  <div className="flex items-center gap-2 text-xs font-semibold">
+                    <Mail size={14} /> Invite someone to this job
+                  </div>
+                  <p className="mt-1 text-[10px] subtle-text">
+                    Send the opportunity to any email address. They can create a Proof profile from the invitation if they do not have one yet.
+                  </p>
+                  <div className="mt-3 grid gap-2 lg:grid-cols-[220px_1fr_auto]">
+                    <input
+                      type="email"
+                      className="input !min-h-9 text-xs"
+                      placeholder="candidate@example.com"
+                      value={inviteForm.email}
+                      onChange={(event) => setInviteForm({ ...inviteForm, email: event.target.value })}
+                    />
+                    <input
+                      className="input !min-h-9 text-xs"
+                      placeholder="Optional personal note"
+                      value={inviteForm.message}
+                      onChange={(event) => setInviteForm({ ...inviteForm, message: event.target.value })}
+                    />
+                    <button
+                      type="button"
+                      disabled={!inviteForm.email.trim() || inviteToJob.isPending}
+                      onClick={() => inviteToJob.mutate()}
+                      className="btn-secondary !min-h-9 !text-xs"
+                    >
+                      {inviteToJob.isPending ? "Sending…" : "Send invitation"}
+                    </button>
+                  </div>
+                  {inviteToJob.error && <div className="form-error mt-3">{inviteToJob.error.message}</div>}
+                </div>
+              )}
+
               {selectedJob.applications.length ? (
                 selectedJob.applications.map((application: any) => (
                   <div key={application.id} className="border-b p-4 last:border-b-0" style={{ borderColor: "var(--line)" }}>
@@ -402,6 +455,7 @@ export function CompanyJobs() {
                                   industry: selectedJob.company.industry || preset.industry,
                                   enabledTools: preset.tools,
                                   description: "",
+                                  scheduledFor: "",
                                 });
                               }}
                               className="btn-secondary !min-h-8 !text-[11px]"
@@ -478,6 +532,17 @@ export function CompanyJobs() {
                     </label>
                   ))}
                 </div>
+              </div>
+
+              <div className="mt-4">
+                <label className="label">Schedule <span className="label-optional">optional</span></label>
+                <input
+                  type="datetime-local"
+                  className="input"
+                  value={sessionForm.scheduledFor}
+                  onChange={(event) => setSessionForm({ ...sessionForm, scheduledFor: event.target.value })}
+                />
+                <p className="mt-1 text-[10px] subtle-text">The candidate will see this time in the invitation email and invite page.</p>
               </div>
 
               <div className="mt-4">

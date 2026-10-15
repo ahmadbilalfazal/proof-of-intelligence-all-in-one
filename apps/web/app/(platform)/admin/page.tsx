@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ShieldCheck, X } from "lucide-react";
+import { Check, ExternalLink, Mail, ShieldCheck, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { Badge, PageHeader, SectionHeader, Stat, Status } from "@/components/ui";
 
-type Tab = "overview" | "users" | "verifications" | "flags" | "audit";
+type Tab = "overview" | "users" | "verifications" | "emails" | "flags" | "audit";
 
 export default function Admin() {
   const qc = useQueryClient();
@@ -33,6 +33,11 @@ export default function Admin() {
     queryKey: ["admin-audit"],
     queryFn: () => api.get<any[]>("/api/admin/audit-logs"),
     enabled: tab === "audit",
+  });
+  const { data: emails = [] } = useQuery({
+    queryKey: ["admin-email-outbox"],
+    queryFn: () => api.get<any[]>("/api/email/outbox"),
+    enabled: tab === "emails",
   });
 
   const changeRole = useMutation({
@@ -70,6 +75,7 @@ export default function Admin() {
     ["overview", "Overview"],
     ["users", "Users"],
     ["verifications", `Verification${verifications.length ? ` (${verifications.length})` : ""}`],
+    ["emails", "Email outbox"],
     ["flags", "Feature flags"],
     ["audit", "Audit log"],
   ];
@@ -209,6 +215,45 @@ export default function Admin() {
               </div>
             </div>
           )) : <div className="p-8 text-center text-xs subtle-text">No verification requests are waiting.</div>}
+        </section>
+      )}
+
+      {tab === "emails" && (
+        <section className="section-card">
+          <SectionHeader
+            title="Email outbox"
+            description="Local development captures outbound messages here. Production delivery can use the configured email provider."
+          />
+          {emails.length ? emails.map((delivery: any) => {
+            const link = String(delivery.text || "").match(/https?:\/\/\S+/)?.[0]?.replace(/[),.;]+$/, "");
+            return (
+              <div key={delivery.id} className="border-b p-4 last:border-b-0" style={{ borderColor: "var(--line)" }}>
+                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <Mail size={14} className="subtle-text" />
+                      <div className="truncate text-sm font-semibold">{delivery.subject}</div>
+                    </div>
+                    <div className="mt-1 text-xs subtle-text">To {delivery.to}</div>
+                    <div className="mt-2 whitespace-pre-wrap text-xs leading-5 subtle-text">{delivery.text}</div>
+                  </div>
+                  <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
+                    <Status tone={delivery.status === "SENT" ? "success" : delivery.status === "FAILED" ? "danger" : "neutral"}>
+                      {delivery.status}
+                    </Status>
+                    <div className="text-[10px] subtle-text">{new Date(delivery.createdAt).toLocaleString()}</div>
+                    {link && (
+                      <a href={link} target="_blank" rel="noreferrer" className="btn-secondary !min-h-8 !text-[11px]">
+                        Open link <ExternalLink size={11} />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          }) : (
+            <div className="p-8 text-center text-xs subtle-text">No outbound emails have been captured yet.</div>
+          )}
         </section>
       )}
 

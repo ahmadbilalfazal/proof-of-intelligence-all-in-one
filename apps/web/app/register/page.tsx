@@ -7,6 +7,7 @@ import { Loader2 } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useAuth } from "@/components/auth-provider";
+import { api } from "@/lib/api";
 
 export default function Register() {
   const { register, user } = useAuth();
@@ -14,18 +15,42 @@ export default function Register() {
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [inviteToken, setInviteToken] = useState("");
 
   useEffect(() => {
-    if (user) router.replace(user.onboarded ? "/dashboard" : "/onboarding");
-  }, [user, router]);
+    const params = new URLSearchParams(window.location.search);
+    const invite = params.get("invite") ?? "";
+    setInviteToken(invite);
+    if (invite) {
+      api.get<any>(`/api/invitations/${encodeURIComponent(invite)}`)
+        .then((value) => setForm((current) => ({ ...current, email: value.email || current.email })))
+        .catch(() => undefined);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (user && !busy && !inviteToken) {
+      router.replace(user.onboarded ? "/dashboard" : "/onboarding");
+    }
+  }, [user, busy, inviteToken, router]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
     setError("");
     try {
-      await register(form.name, form.email, form.password);
-      router.push("/onboarding");
+      const account = await register(form.name, form.email, form.password);
+      if (inviteToken) {
+        const claimed = await api.post<any>(`/api/invitations/${encodeURIComponent(inviteToken)}/claim`);
+        if (!account.onboarded) {
+          sessionStorage.setItem("proof_invite_redirect", claimed.redirectTo);
+          router.push(`/onboarding?next=${encodeURIComponent(claimed.redirectTo)}`);
+        } else {
+          router.push(claimed.redirectTo);
+        }
+      } else {
+        router.push("/onboarding");
+      }
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Registration failed");
     } finally {
@@ -97,7 +122,7 @@ export default function Register() {
           By creating an account, you agree to use Proof as a professional identity and collaboration platform.
         </p>
         <p className="auth-switch">
-          Already have an account? <Link href="/login">Sign in</Link>
+          Already have an account? <Link href={inviteToken ? `/login?invite=${encodeURIComponent(inviteToken)}` : "/login"}>Sign in</Link>
         </p>
       </section>
 

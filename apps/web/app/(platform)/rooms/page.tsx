@@ -41,6 +41,7 @@ function SessionsContent() {
     allowSpectators: false,
     challengeId: params.get("challenge") ?? "",
     companyId: "",
+    scheduledFor: "",
   });
 
   const { data: sessions = [] } = useQuery({
@@ -62,6 +63,7 @@ function SessionsContent() {
         invitedEmails,
         challengeId: form.challengeId || undefined,
         companyId: form.companyId || undefined,
+        scheduledFor: form.scheduledFor ? new Date(form.scheduledFor).toISOString() : null,
       }),
     onSuccess: async (session) => {
       await qc.invalidateQueries({ queryKey: ["sessions"] });
@@ -178,6 +180,19 @@ function SessionsContent() {
                   </div>
                 </div>
 
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="label">Schedule <span className="label-optional">optional</span></label>
+                    <input
+                      type="datetime-local"
+                      className="input"
+                      value={form.scheduledFor}
+                      onChange={(event) => setForm({ ...form, scheduledFor: event.target.value })}
+                    />
+                    <p className="mt-1 text-[10px] subtle-text">Included in each participant’s invitation email.</p>
+                  </div>
+                </div>
+
                 <div>
                   <label className="label">Brief</label>
                   <textarea
@@ -198,7 +213,7 @@ function SessionsContent() {
                     placeholder={"maya@poi.demo\nidris@poi.demo"}
                   />
                   <p className="mt-1.5 text-[10px] subtle-text">
-                    One email per line, or separate with commas. Only invited accounts can enter.
+                    One email per line, or separate with commas. Invitees receive email and can create a Proof profile if needed.
                   </p>
                   {invitedEmails.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-1.5">
