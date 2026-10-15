@@ -108,7 +108,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <header className="app-topbar">
         <div className="app-topbar-inner">
           <div className="app-brand-zone">
-            <Logo />
+            <Logo href="/dashboard" />
             <form className="global-search" onSubmit={submitSearch}>
               <Search size={16} aria-hidden="true" />
               <input
