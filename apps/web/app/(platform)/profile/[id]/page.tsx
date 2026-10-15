@@ -56,8 +56,11 @@ export default function Profile() {
   const [editError, setEditError] = useState("");
 
   const { data: user } = useQuery({
-    queryKey: ["profile", id],
-    queryFn: () => api.get<any>(`/api/users/${id}`),
+    queryKey: ["profile", id, currentUser?.id],
+    queryFn: () =>
+      currentUser?.id === id
+        ? api.get<any>("/api/users/me")
+        : api.get<any>(`/api/users/${id}`),
   });
 
   const { data: relationship } = useQuery({
